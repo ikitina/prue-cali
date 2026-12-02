@@ -1,5 +1,9 @@
 name: Auditoría SonarQube (SonarCloud)
-on: [push, pull_request]
+on: 
+  push:
+    branches: [ main, pruebas_calidad ]
+  pull_request:
+    types: [ opened, synchronize, reopened ]
 
 jobs:
   sonarqube:
