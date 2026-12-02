@@ -1,4 +1,4 @@
-TypeScript
+
 import { useState } from 'react';
 
 interface Usuario {
@@ -39,7 +39,7 @@ export const Usuarios = () => {
               <td>{u.correo}</td>
               <td>{u.rol}</td>
               <td>
-                <span className={ad-etiqueta ${u.estado === 'Activo' ? 'ad-etiqueta--activo' : 'ad-etiqueta--inactivo'}}>
+               <span className={`ad-etiqueta ${u.estado === 'Activo' ? 'ad-etiqueta--activo' : 'ad-etiqueta--inactivo'}`}>
                   {u.estado}
                 </span>
               </td>

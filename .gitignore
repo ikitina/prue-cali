@@ -50,3 +50,15 @@ Thumbs.db
 *.swp
 *.swo
 .venv/
+
+# Reportes de cobertura Backend
+backend/coverage.xml
+backend/htmlcov/
+backend/.coverage
+
+# Reportes de cobertura Frontend
+frontend/coverage/
+
+# Reportes de pruebas
+.pytest_cache/
+**/__pycache__/

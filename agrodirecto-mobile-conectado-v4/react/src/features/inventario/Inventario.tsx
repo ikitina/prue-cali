@@ -38,7 +38,7 @@ export const Inventario = () => {
               <td>{item.categoria}</td>
               <td>{item.disponibleKg} kg</td>
               <td>
-                <span className={ad-etiqueta ad-etiqueta--${item.estado.toLowerCase().replace(' ', '-')}}>
+               <span className={`ad-etiqueta ad-etiqueta--${item.estado.toLowerCase().replace(' ', '-')}`}>
                   {item.estado}
                 </span>
               </td>
