@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useId } from "react";
 import type { ReactNode } from "react";
 
 interface ModalProps {
@@ -10,6 +10,8 @@ interface ModalProps {
 }
 
 export default function Modal({ isOpen, onClose, title, children, maxWidth = "540px" }: ModalProps) {
+  const tituloId = useId();
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isOpen) {
@@ -23,16 +25,26 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = "54
   if (!isOpen) return null;
 
   return (
+    // role="presentation": el fondo es solo decorativo, no es un control.
+    // El cierre por teclado ya está cubierto con la tecla Escape (useEffect)
+    // y con el botón "×", así que el clic en el fondo es solo un atajo para ratón.
     <div
       className="fondo-modal abierto"
+      role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="caja-modal" style={{ maxWidth }}>
+      <div
+        className="caja-modal"
+        style={{ maxWidth }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={tituloId}
+      >
         <div className="cabecera-modal">
-          <h3>{title}</h3>
-          <button type="button" className="btn-cerrar-modal" onClick={onClose}>
+          <h3 id={tituloId}>{title}</h3>
+          <button type="button" className="btn-cerrar-modal" onClick={onClose} aria-label="Cerrar">
             &times;
           </button>
         </div>
