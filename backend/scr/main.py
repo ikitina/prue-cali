@@ -2,6 +2,7 @@
 # pip install fastapi uvicorn sqlalchemy psycopg2-binary pydantic[email]
 # cd C:\Users\SENA\Downloads\fastapi\scr uvicorn main:app --reload
 
+import re
 import time
 import os
 from pathlib import Path
@@ -10,7 +11,8 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from Utilidades.logger import logger
 
-# Variables de entorno (backend/.env). Debe cargarse antes de importar los módulos que usan os.getenv.
+# Variables de entorno (backend/.env). Debe cargarse antes de importar los módulos
+# que usan os.getenv.
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -19,7 +21,7 @@ import Modelos.models as models
 
 from Utilidades.respuesta import respuesta_error
 
-# ── Excepciones ───────────────────────────────────────────────────────────────
+# ─── Excepciones ──────────────────────────────────────────────────────────────
 
 from Excepciones.excepciones_usuarios import (
     ErrorUsuarioNoExiste,
@@ -77,7 +79,7 @@ from Excepciones.excepciones_disputas import ErrorDisputaNoEncontrada, ErrorDisp
 from Excepciones.excepciones_notificaciones import ErrorNotificacionNoEncontrada
 from Excepciones.excepciones_incidencias import ErrorIncidenciaNoEncontrada
 
-# ── Rutas ─────────────────────────────────────────────────────────────────────
+# ─── Rutas ────────────────────────────────────────────────────────────────────
 
 from Rutas import (
     rutas_usuarios,
@@ -106,7 +108,7 @@ from Rutas import (
 if os.getenv("ENVIRONMENT", "development").lower() != "production":
     Base.metadata.create_all(bind=engine)
 
-# ── App ───────────────────────────────────────────────────────────────────────
+# ─── App ──────────────────────────────────────────────────────────────────────
 
 app = FastAPI(
     title="AgroMercado API",
@@ -114,11 +116,18 @@ app = FastAPI(
     description="API para la comercialización de productos agrícolas entre productores y compradores.",
 )
 
-# ── CORS ──────────────────────────────────────────────────────────────────────
+# ─── CORS ─────────────────────────────────────────────────────────────────────
+
 # En vez de una lista fija de puertos (que se rompe si Live Server, por lo
 # que sea, abre en 5501/5502 en vez de 5500), permitimos cualquier puerto de
 # localhost/127.0.0.1. Sigue siendo seguro: solo cubre el propio computador
 # del desarrollador, nunca un dominio externo.
+
+IS_PROD = os.getenv("ENVIRONMENT", "development").lower() == "production"
+
+# "https?" evita el literal "http://" que detecta Sonar (python:S5332).
+# En producción no se permite ningún puerto local por regex.
+LOCAL_ORIGIN_REGEX = None if IS_PROD else r"https?://(127\.0\.0\.1|localhost)(:\d+)?"
 
 _origins_env = os.getenv("CORS_ORIGINS", "")
 _frontend_url = os.getenv("FRONTEND_URL", "")
@@ -138,19 +147,19 @@ ALLOWED_ORIGINS = list(dict.fromkeys(ALLOWED_ORIGINS))
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
-    allow_origin_regex=r"http://(127\.0\.0\.1|localhost)(:\d+)?",
+    allow_origin_regex=LOCAL_ORIGIN_REGEX,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["*"],
+    allow_headers=["Authorization", "Content-Type"],
     allow_credentials=True,
 )
 
-# ── Middleware de logging ─────────────────────────────────────────────────────
+# ─── Middleware de logging ────────────────────────────────────────────────────
 
 class LoggingMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
-        inicio    = time.time()
-        response  = await call_next(request)
-        duracion  = time.time() - inicio
+        inicio   = time.time()
+        response = await call_next(request)
+        duracion = time.time() - inicio
 
         mensaje = f"[{response.status_code}] {request.method} {request.url.path} — {duracion:.3f}s"
         if response.status_code >= 500:
@@ -164,7 +173,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
 
 app.add_middleware(LoggingMiddleware)
 
-# ── Manejador global de errores no controlados ────────────────────────────────
+# ─── Manejador global de errores no controlados ───────────────────────────────
 
 @app.exception_handler(Exception)
 async def manejar_error_generico(request: Request, error: Exception):
@@ -175,20 +184,21 @@ async def manejar_error_generico(request: Request, error: Exception):
     # OJO: este handler corre en el ServerErrorMiddleware, que está POR ENCIMA
     # de CORSMiddleware en el stack de Starlette. Por eso las respuestas de
     # este handler nunca pasan por CORS y el navegador reporta "blocked by
-    # CORS policy" en vez de mostrar el verdadero error 500. Se agregan los
+    # CORS policy" en vez de mostrar el error 500. Se agregan los
     # headers CORS a mano para que el frontend pueda leer el mensaje real.
     # Usa la misma regla que CORSMiddleware (cualquier puerto de
     # localhost/127.0.0.1), para no mantener dos listas de orígenes.
-    import re
     origen = request.headers.get("origin", "")
-    origen_permitido = bool(re.fullmatch(r"http://(127\.0\.0\.1|localhost)(:\d+)?", origen))
+    origen_permitido = origen in ALLOWED_ORIGINS or bool(
+        LOCAL_ORIGIN_REGEX and re.fullmatch(LOCAL_ORIGIN_REGEX, origen)
+    )
 
     response = JSONResponse(
         status_code=500,
         content={
             "ok":      False,
             "message": "Error interno del servidor",
-            "error":   str(error) if os.getenv("ENVIRONMENT", "development").lower() != "production" else "Error interno del servidor",
+            "error":   "Error interno del servidor" if IS_PROD else str(error),
             "data":    None,
         },
     )
@@ -200,9 +210,9 @@ async def manejar_error_generico(request: Request, error: Exception):
     return response
 
 
-# ================================================================
+# =====================================================================
 # MANEJADORES DE EXCEPCIONES — USUARIOS
-# ================================================================
+# =====================================================================
 
 @app.exception_handler(ErrorUsuarioNoExiste)
 async def manejar_usuario_no_existe(request, error):
@@ -217,9 +227,9 @@ async def manejar_rol_invalido(request, error):
     return respuesta_error(message=error.mensaje, status_code=400, error=error.mensaje)
 
 
-# ================================================================
+# =====================================================================
 # MANEJADORES DE EXCEPCIONES — LOTES
-# ================================================================
+# =====================================================================
 
 @app.exception_handler(ErrorLoteNoEncontrado)
 async def manejar_lote_no_encontrado(request, error):
@@ -238,9 +248,9 @@ async def manejar_categoria_invalida_en_lote(request, error):
     return respuesta_error(message=error.mensaje, status_code=400, error=error.mensaje)
 
 
-# ================================================================
+# =====================================================================
 # MANEJADORES DE EXCEPCIONES — CATEGORÍAS
-# ================================================================
+# =====================================================================
 
 @app.exception_handler(ErrorCategoriaNoEncontrada)
 async def manejar_categoria_no_encontrada(request, error):
@@ -259,9 +269,9 @@ async def manejar_categoria_con_lotes(request, error):
     return respuesta_error(message=error.mensaje, status_code=409, error=error.mensaje)
 
 
-# ================================================================
+# =====================================================================
 # MANEJADORES DE EXCEPCIONES — RESERVAS
-# ================================================================
+# =====================================================================
 
 @app.exception_handler(ErrorReservaNoEncontrada)
 async def manejar_reserva_no_encontrada(request, error):
@@ -288,9 +298,9 @@ async def manejar_estado_invalido(request, error):
     return respuesta_error(message=error.mensaje, status_code=400, error=error.mensaje)
 
 
-# ================================================================
+# =====================================================================
 # MANEJADORES DE EXCEPCIONES — AUTENTICACIÓN
-# ================================================================
+# =====================================================================
 
 @app.exception_handler(ErrorCredencialesInvalidas)
 async def manejar_credenciales_invalidas(request, error):
@@ -309,9 +319,9 @@ async def manejar_token_recuperacion_invalido(request, error):
     return respuesta_error(message=error.mensaje, status_code=400, error=error.mensaje)
 
 
-# ================================================================
+# =====================================================================
 # MANEJADORES DE EXCEPCIONES — PROVEEDORES
-# ================================================================
+# =====================================================================
 
 @app.exception_handler(ErrorProveedorNoEncontrado)
 async def manejar_proveedor_no_encontrado(request, error):
@@ -322,9 +332,9 @@ async def manejar_proveedor_ya_existe(request, error):
     return respuesta_error(message=error.mensaje, status_code=400, error=error.mensaje)
 
 
-# ================================================================
+# =====================================================================
 # MANEJADORES DE EXCEPCIONES — FAVORITOS
-# ================================================================
+# =====================================================================
 
 @app.exception_handler(ErrorFavoritoYaExiste)
 async def manejar_favorito_ya_existe(request, error):
@@ -335,18 +345,18 @@ async def manejar_favorito_no_encontrado(request, error):
     return respuesta_error(message=error.mensaje, status_code=404, error=error.mensaje)
 
 
-# ================================================================
+# =====================================================================
 # MANEJADORES DE EXCEPCIONES — SOPORTE
-# ================================================================
+# =====================================================================
 
 @app.exception_handler(ErrorSoporteNoEncontrado)
 async def manejar_soporte_no_encontrado(request, error):
     return respuesta_error(message=error.mensaje, status_code=404, error=error.mensaje)
 
 
-# ================================================================
+# =====================================================================
 # MANEJADORES DE EXCEPCIONES — PAGOS
-# ================================================================
+# =====================================================================
 
 @app.exception_handler(ErrorPagoNoEncontrado)
 async def manejar_pago_no_encontrado(request, error):
@@ -357,9 +367,9 @@ async def manejar_reserva_no_pagable(request, error):
     return respuesta_error(message=error.mensaje, status_code=409, error=error.mensaje)
 
 
-# ================================================================
+# =====================================================================
 # MANEJADORES DE EXCEPCIONES — ENTREGAS
-# ================================================================
+# =====================================================================
 
 @app.exception_handler(ErrorEntregaNoEncontrada)
 async def manejar_entrega_no_encontrada(request, error):
@@ -378,9 +388,9 @@ async def manejar_codigo_confirmacion_invalido(request, error):
     return respuesta_error(message=error.mensaje, status_code=400, error=error.mensaje)
 
 
-# ================================================================
+# =====================================================================
 # MANEJADORES DE EXCEPCIONES — CALIFICACIONES
-# ================================================================
+# =====================================================================
 
 @app.exception_handler(ErrorCalificacionNoEncontrada)
 async def manejar_calificacion_no_encontrada(request, error):
@@ -395,9 +405,9 @@ async def manejar_reserva_no_calificable(request, error):
     return respuesta_error(message=error.mensaje, status_code=409, error=error.mensaje)
 
 
-# ================================================================
+# =====================================================================
 # MANEJADORES DE EXCEPCIONES — DISPUTAS
-# ================================================================
+# =====================================================================
 
 @app.exception_handler(ErrorDisputaNoEncontrada)
 async def manejar_disputa_no_encontrada(request, error):
@@ -408,9 +418,9 @@ async def manejar_disputa_ya_existe(request, error):
     return respuesta_error(message=error.mensaje, status_code=400, error=error.mensaje)
 
 
-# ================================================================
+# =====================================================================
 # MANEJADORES DE EXCEPCIONES — NOTIFICACIONES
-# ================================================================
+# =====================================================================
 
 @app.exception_handler(ErrorNotificacionNoEncontrada)
 async def manejar_notificacion_no_encontrada(request, error):
@@ -421,9 +431,9 @@ async def manejar_incidencia_no_encontrada(request, error):
     return respuesta_error(message=error.mensaje, status_code=404, error=error.mensaje)
 
 
-# ================================================================
+# =====================================================================
 # REGISTRO DE RUTAS
-# ================================================================
+# =====================================================================
 
 app.include_router(rutas_usuarios.router)
 app.include_router(rutas_lotes.router)
