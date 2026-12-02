@@ -1,7 +1,7 @@
 # Utilidades de seguridad — manejo de claves (bcrypt) y tokens de sesion (JWT)
 # pip install passlib[bcrypt] python-jose[cryptography]
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 import os
 from passlib.context import CryptContext
@@ -19,11 +19,11 @@ if not CLAVE_SECRETA:
         raise RuntimeError("Falta configurar CLAVE_SECRETA en el entorno de producción.")
     CLAVE_SECRETA = "SOLO_DESARROLLO_CAMBIAR_ANTES_DE_PUBLICAR"
 ALGORITMO = "HS256"
-MINUTOS_EXPIRACION_TOKEN = 120  # el token de sesión dura 2 horas
+MINUTOS_EXPIRACION_TOKEN = 120       # el token de sesión dura 2 horas
 MINUTOS_EXPIRACION_RECUPERACION = 15  # el token de recuperar clave dura 15 minutos
 
 
-# ── Claves ────────────────────────────────────────────────────────────────────
+# ─── Claves ───────────────────────────────────────────────────────────────────
 
 def hashear_clave(clave_plana: str) -> str:
     """Convierte una clave en texto plano a un hash bcrypt para guardar en la BD."""
@@ -35,12 +35,13 @@ def verificar_clave(clave_plana: str, clave_hasheada: str) -> bool:
     return contexto_clave.verify(clave_plana, clave_hasheada)
 
 
-# ── Token JWT ─────────────────────────────────────────────────────────────────
+# ─── Token JWT ────────────────────────────────────────────────────────────────
 
 def crear_token(datos: dict, minutos: int = MINUTOS_EXPIRACION_TOKEN) -> str:
     """Crea un token JWT firmado. `minutos` permite tokens de vida corta (ej. recuperación de clave)."""
     datos_token = datos.copy()
-    expira = datetime.utcnow() + timedelta(minutes=minutos)
+    # datetime.now(timezone.utc) reemplaza a datetime.utcnow() (python:S6903)
+    expira = datetime.now(timezone.utc) + timedelta(minutes=minutos)
     # "jti" hace único a cada token: sin él, dos tokens creados en el mismo segundo para el
     # mismo usuario serían idénticos, y al cerrar sesión e iniciar de nuevo enseguida el
     # token nuevo coincidiría con el recién invalidado (lista negra).
@@ -53,4 +54,4 @@ def leer_token(token: str) -> dict | None:
     try:
         return jwt.decode(token, CLAVE_SECRETA, algorithms=[ALGORITMO])
     except JWTError:
-        return None   
+        return None
