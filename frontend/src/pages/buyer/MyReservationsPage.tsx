@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+﻿import { useState, useEffect, useCallback } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/authContexto";
@@ -19,7 +19,7 @@ export default function MyReservationsPage() {
   const { user } = useAuth();
   const [reservas, setReservas] = useState<Reserva[]>([]);
   const [loading, setLoading] = useState(true);
-  // Fecha de referencia fija durante la vida de la página (no cambia en cada render)
+  // Fecha de referencia fija durante la vida de la p├ígina (no cambia en cada render)
   const [hoy] = useState(() => new Date());
   const [alert, setAlert] = useState<EstadoAlerta | null>(null);
 
@@ -105,7 +105,7 @@ export default function MyReservationsPage() {
         reserva_id: modalDisputa.id,
         descripcion: motivoDisputa.trim(),
       });
-      setAlert({ type: "ok", message: "¡Disputa reportada! Un administrador la revisará pronto." });
+      setAlert({ type: "ok", message: "┬íDisputa reportada! Un administrador la revisar├í pronto." });
       setModalDisputa(null);
       setMotivoDisputa("");
     } catch (err) {
@@ -125,17 +125,17 @@ export default function MyReservationsPage() {
         estrellas: Number(calificacionPuntos),
         comentario: calificacionComentario.trim(),
       });
-      setAlert({ type: "ok", message: "¡Gracias por calificar al productor!" });
+      setAlert({ type: "ok", message: "┬íGracias por calificar al productor!" });
       setModalCalificar(null);
       setCalificacionComentario("");
     } catch (err) {
-      setAlert({ type: "error", message: mensajeError(err, "No se pudo registrar la calificación.") });
+      setAlert({ type: "error", message: mensajeError(err, "No se pudo registrar la calificaci├│n.") });
     } finally {
       setCalificarLoading(false);
     }
   };
 
-  // RF-16: Línea de tiempo
+  // RF-16: L├¡nea de tiempo
   const CICLO_CULTIVO = ['Siembra', 'Crecimiento', 'Listo', 'Cosechado'];
 
   const mostrarLineaTiempo = (r: Reserva) => {
@@ -153,14 +153,14 @@ export default function MyReservationsPage() {
       <div id="timeline-contenedor" className="margen-top-16">
         {CICLO_CULTIVO.map((etapa, i) => {
           let clase = 'pendiente';
-          let icono = '○';
-          if (i < indiceActual) { clase = 'ok'; icono = '✓'; }
+          let icono = 'Ôùï';
+          if (i < indiceActual) { clase = 'ok'; icono = 'Ô£ô'; }
           else if (i === indiceActual) {
             clase = retrasado ? 'retraso' : 'ok';
-            icono = retrasado ? '⚠' : '●';
+            icono = retrasado ? 'ÔÜá' : 'ÔùÅ';
           }
           const nota = (i === indiceActual && retrasado)
-            ? <p style={{ color: "#c62828", fontSize: "0.85rem" }}>Se estimaba para el {reserva.fecha_cosecha} y todavía no llega aquí.</p>
+            ? <p style={{ color: "#c62828", fontSize: "0.85rem" }}>Se estimaba para el {reserva.fecha_cosecha} y todav├¡a no llega aqu├¡.</p>
             : null;
           return (
             <div className="paso-timeline" key={etapa} style={{ display: "flex", gap: "14px", position: "relative", paddingBottom: "24px" }}>
@@ -189,10 +189,10 @@ export default function MyReservationsPage() {
     setPagoResumen('Consultando saldo...');
     try {
         const resumen = await obtenerPagos(r.id);
-        setPagoResumen(`Total: $${resumen.monto_total_reserva.toLocaleString('es-CO')} · Pagado: $${resumen.monto_pagado.toLocaleString('es-CO')} · Pendiente: $${resumen.monto_pendiente.toLocaleString('es-CO')}`);
+        setPagoResumen(`Total: $${resumen.monto_total_reserva.toLocaleString('es-CO')} ┬À Pagado: $${resumen.monto_pagado.toLocaleString('es-CO')} ┬À Pendiente: $${resumen.monto_pendiente.toLocaleString('es-CO')}`);
         if (resumen.anticipo_pct && resumen.monto_pagado === 0) {
             setMontoAnticipoActual(resumen.monto_anticipo);
-            setTextoAnticipo(`El productor configuró un anticipo del ${resumen.anticipo_pct}%: $${resumen.monto_anticipo.toLocaleString('es-CO')}. El resto se paga como saldo antes de la entrega.`);
+            setTextoAnticipo(`El productor configur├│ un anticipo del ${resumen.anticipo_pct}%: $${resumen.monto_anticipo.toLocaleString('es-CO')}. El resto se paga como saldo antes de la entrega.`);
             setMostrarBotonAnticipo(true);
         }
     } catch {
@@ -207,8 +207,8 @@ export default function MyReservationsPage() {
     try {
         const pago = await crearPago(datos);
         const msj = pago.reserva_completamente_pagada
-            ? `¡Pago completo! Total pagado: $${pago.monto_total_reserva.toLocaleString('es-CO')}.`
-            : `¡Abono de $${pago.monto.toLocaleString('es-CO')} registrado! Pendiente: $${pago.monto_pendiente.toLocaleString('es-CO')}.`;
+            ? `┬íPago completo! Total pagado: $${pago.monto_total_reserva.toLocaleString('es-CO')}.`
+            : `┬íAbono de $${pago.monto.toLocaleString('es-CO')} registrado! Pendiente: $${pago.monto_pendiente.toLocaleString('es-CO')}.`;
         setAlert({ type: "ok", message: msj });
         setTimeout(() => {
             setModalPago(null);
@@ -227,8 +227,8 @@ export default function MyReservationsPage() {
           <p>Gestione sus reservas y comuniquese con el productor directamente.</p>
         </div>
         <div style={{ display: "flex", gap: "8px" }}>
-            <button className="btn-verde btn-borde" onClick={() => window.print()}>🖨️ Exportar PDF</button>
-            <Link to="/comprador/explorar-lotes" className="btn-verde">🔍 Explorar Lotes</Link>
+            <button className="btn-verde btn-borde" onClick={() => window.print()}>­ƒû¿´©Å Exportar PDF</button>
+            <Link to="/comprador/explorar-lotes" className="btn-verde">­ƒöì Explorar Lotes</Link>
         </div>
       </div>
 
@@ -266,18 +266,18 @@ export default function MyReservationsPage() {
 
                 return (
                   <tr key={r.id}>
-                    <td>{r.producto || '—'}</td>
-                    <td>{r.productor || '—'}</td>
+                    <td>{r.producto || 'ÔÇö'}</td>
+                    <td>{r.productor || 'ÔÇö'}</td>
                     <td>{r.cantidad} kg</td>
-                    <td>{r.fecha_cosecha || r.fecha || '—'}</td>
+                    <td>{r.fecha_cosecha || r.fecha || 'ÔÇö'}</td>
                     <td>
                       <span className="etiqueta etiqueta-azul">{r.estado}</span>
                     </td>
                     <td>
                       <div className="acciones-tabla" style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-                        <button className="btn-tabla btn-editar" onClick={() => mostrarLineaTiempo(r)}>📊 Línea de tiempo</button>
+                        <button className="btn-tabla btn-editar" onClick={() => mostrarLineaTiempo(r)}>­ƒôè L├¡nea de tiempo</button>
                         {canPay && (
-                            <button className="btn-tabla btn-editar" onClick={() => abrirModalPago(r)}>💳 Pagar</button>
+                            <button className="btn-tabla btn-editar" onClick={() => abrirModalPago(r)}>­ƒÆ│ Pagar</button>
                         )}
                         {isCancelable && (
                             <button className="btn-tabla btn-eliminar" onClick={() => {
@@ -289,7 +289,7 @@ export default function MyReservationsPage() {
                             <button className="btn-tabla btn-editar" onClick={() => {
                                 setModalDisputa(r);
                                 setMotivoDisputa("");
-                            }}>🚩 Disputar</button>
+                            }}>­ƒÜ® Disputar</button>
                         )}
                       </div>
                     </td>
@@ -309,14 +309,14 @@ export default function MyReservationsPage() {
       >
         <form onSubmit={handleConfirmarCancelacion}>
           <p className="texto-secundario">
-            Cuéntanos por qué cancelas — le ayuda al productor a entender qué pasó.
+            Cu├®ntanos por qu├® cancelas ÔÇö le ayuda al productor a entender qu├® pas├│.
           </p>
           <div className="campo-grupo margen-top-16">
             <label>Motivo</label>
             <textarea
               className="campo-input campo-textarea"
               rows={3}
-              placeholder="Ej: encontré el producto más barato en otro lado, cambié de planes, etc."
+              placeholder="Ej: encontr├® el producto m├ís barato en otro lado, cambi├® de planes, etc."
               value={motivoCancelacion}
               onChange={(e) => setMotivoCancelacion(e.target.value)}
               required
@@ -328,7 +328,7 @@ export default function MyReservationsPage() {
               className="btn-verde"
               disabled={cancelLoading}
             >
-              {cancelLoading ? "Confirmando..." : "Confirmar cancelación"}
+              {cancelLoading ? "Confirmando..." : "Confirmar cancelaci├│n"}
             </button>
             <button
               type="button"
@@ -345,18 +345,18 @@ export default function MyReservationsPage() {
       <Modal
         isOpen={!!modalDisputa}
         onClose={() => setModalDisputa(null)}
-        title="🚩 Reportar Disputa"
+        title="­ƒÜ® Reportar Disputa"
       >
         <form onSubmit={handleEnviarDisputa}>
           <p className="texto-secundario">
-            Úsalo si hubo un problema con esta entrega (producto incompleto, dañado, no coincide con lo reservado, etc.). Un administrador la revisará.
+            ├Üsalo si hubo un problema con esta entrega (producto incompleto, da├▒ado, no coincide con lo reservado, etc.). Un administrador la revisar├í.
           </p>
           <div className="campo-grupo margen-top-16">
-            <label>Descripción del problema</label>
+            <label>Descripci├│n del problema</label>
             <textarea
               className="campo-input"
               rows={4}
-              placeholder="Cuéntanos qué pasó..."
+              placeholder="Cu├®ntanos qu├® pas├│..."
               value={motivoDisputa}
               onChange={(e) => setMotivoDisputa(e.target.value)}
               required
@@ -381,7 +381,7 @@ export default function MyReservationsPage() {
       <Modal
         isOpen={!!modalTimeline}
         onClose={() => setModalTimeline(null)}
-        title={`📊 Línea de Tiempo — ${modalTimeline?.producto || ''}`}
+        title={`­ƒôè L├¡nea de Tiempo ÔÇö ${modalTimeline?.producto || ''}`}
       >
         <p className="texto-secundario">En rojo, los pasos que se pasaron de la fecha estimada.</p>
         {renderLineaTiempo()}
@@ -391,7 +391,7 @@ export default function MyReservationsPage() {
       <Modal
         isOpen={!!modalPago}
         onClose={() => setModalPago(null)}
-        title={`💳 Pagar reserva #${modalPago?.id || ''}`}
+        title={`­ƒÆ│ Pagar reserva #${modalPago?.id || ''}`}
       >
         <p className="texto-secundario">{pagoResumen}</p>
         
@@ -418,17 +418,17 @@ export default function MyReservationsPage() {
       >
         <form onSubmit={handleEnviarCalificacion}>
           <div className="campo-grupo">
-            <label>Puntuación (1 a 5 estrellas)</label>
+            <label>Puntuaci├│n (1 a 5 estrellas)</label>
             <select
               className="campo-input"
               value={calificacionPuntos}
               onChange={(e) => setCalificacionPuntos(Number(e.target.value))}
             >
-              <option value="5">⭐⭐⭐⭐⭐ 5 - Excelente calidad y puntualidad</option>
-              <option value="4">⭐⭐⭐⭐ 4 - Muy buena</option>
-              <option value="3">⭐⭐⭐ 3 - Aceptable</option>
-              <option value="2">⭐⭐ 2 - Regular</option>
-              <option value="1">⭐ 1 - Mala experiencia</option>
+              <option value="5">Ô¡ÉÔ¡ÉÔ¡ÉÔ¡ÉÔ¡É 5 - Excelente calidad y puntualidad</option>
+              <option value="4">Ô¡ÉÔ¡ÉÔ¡ÉÔ¡É 4 - Muy buena</option>
+              <option value="3">Ô¡ÉÔ¡ÉÔ¡É 3 - Aceptable</option>
+              <option value="2">Ô¡ÉÔ¡É 2 - Regular</option>
+              <option value="1">Ô¡É 1 - Mala experiencia</option>
             </select>
           </div>
           <div className="campo-grupo">
@@ -436,7 +436,7 @@ export default function MyReservationsPage() {
             <textarea
               className="campo-input"
               rows={3}
-              placeholder="¿Qué tal estuvo la frescura y presentación del producto?"
+              placeholder="┬┐Qu├® tal estuvo la frescura y presentaci├│n del producto?"
               value={calificacionComentario}
               onChange={(e) => setCalificacionComentario(e.target.value)}
             ></textarea>
@@ -450,7 +450,7 @@ export default function MyReservationsPage() {
               Cerrar
             </button>
             <button type="submit" className="btn-verde" disabled={calificarLoading}>
-              {calificarLoading ? "Guardando..." : "Enviar Calificación"}
+              {calificarLoading ? "Guardando..." : "Enviar Calificaci├│n"}
             </button>
           </div>
         </form>
