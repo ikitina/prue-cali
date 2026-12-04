@@ -42,7 +42,7 @@ export default function HistoryAdminPage() {
   }
 
   useEffect(() => {
-    cargarHistorial();
+    void cargarHistorial();
   }, []);
 
   const cambiarTab = (tab: string) => {
