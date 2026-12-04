@@ -43,7 +43,7 @@ export default function FavoriteProducersPage() {
   }, [user]);
 
   useEffect(() => {
-    cargarTodo();
+    void cargarTodo();
   }, [cargarTodo]);
 
   const marcarFavorito = async (productorId: number) => {
@@ -51,7 +51,7 @@ export default function FavoriteProducersPage() {
     try {
       await agregarFavorito(user.id, productorId);
       setAlert({ type: "ok", message: "Productor agregado a tus favoritos." });
-      cargarTodo();
+      await cargarTodo();
     } catch (err) {
       setAlert({ type: "error", message: mensajeError(err, "No se pudo agregar a favoritos.") });
     }
@@ -63,7 +63,7 @@ export default function FavoriteProducersPage() {
     try {
       await eliminarFavoritoApi(user.id, productorId);
       setAlert({ type: "ok", message: "Productor removido de favoritos." });
-      cargarTodo();
+      await cargarTodo();
     } catch (err) {
       setAlert({ type: "error", message: mensajeError(err, "No se pudo eliminar el favorito.") });
     }
@@ -82,7 +82,7 @@ export default function FavoriteProducersPage() {
             <p className="estrellas">★★★★★</p>
             <div className="margen-top-16">
               <Link to="/comprador/explorar-lotes" className="btn-verde btn-borde">Ver lotes</Link>
-              <button className="btn-tabla btn-eliminar" onClick={() => quitarFavorito(f.productor_id)} style={{marginLeft: "8px"}}>Quitar</button>
+              <button className="btn-tabla btn-eliminar" onClick={() => void quitarFavorito(f.productor_id)} style={{marginLeft: "8px"}}>Quitar</button>
             </div>
           </div>
         ))}
@@ -112,7 +112,7 @@ export default function FavoriteProducersPage() {
               {yaEsFav ? (
                 <span className="etiqueta etiqueta-azul">Ya es favorito</span>
               ) : (
-                <button className="btn-tabla btn-verde" onClick={() => marcarFavorito(p.id)}>⭐ Agregar</button>
+                <button className="btn-tabla btn-verde" onClick={() => void marcarFavorito(p.id)}>⭐ Agregar</button>
               )}
             </div>
           </td>
