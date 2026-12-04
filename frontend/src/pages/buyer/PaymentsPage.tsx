@@ -334,8 +334,14 @@ export default function PaymentsPage() {
           </p>
 
           <div style={{ marginTop: "18px" }}>
-            <label style={{ fontWeight: "bold" }}>Resultado del pago</label>
+            <label
+              htmlFor="resultado-pago"
+              style={{ fontWeight: "bold" }}
+            >
+              Resultado del pago
+            </label>
             <select
+              id="resultado-pago"
               className="campo-input"
               style={{ width: "100%", marginTop: "8px" }}
               value={resultadoPago}
