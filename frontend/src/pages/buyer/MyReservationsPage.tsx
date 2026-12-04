@@ -542,8 +542,9 @@ export default function MyReservationsPage() {
           </p>
 
           <div className="campo-grupo margen-top-16">
-            <label>Motivo</label>
+            <label htmlFor="reserva-motivo-cancelacion">Motivo</label>
             <textarea
+              id="reserva-motivo-cancelacion"
               className="campo-input campo-textarea"
               rows={3}
               placeholder="Ej: encontré el producto más barato en otro lado, cambié de planes, etc."
@@ -586,15 +587,16 @@ export default function MyReservationsPage() {
           </p>
 
           <div className="campo-grupo margen-top-16">
-            <label>Descripción del problema</label>
-            <textarea
-              className="campo-input"
-              rows={4}
-              placeholder="Cuéntanos qué pasó..."
-              value={motivoDisputa}
-              onChange={(e) => setMotivoDisputa(e.target.value)}
-              required
-            />
+          <label htmlFor="reserva-motivo-disputa">Descripción del problema</label>
+          <textarea
+            id="reserva-motivo-disputa"
+            className="campo-input"
+            rows={4}
+            placeholder="Cuéntanos qué pasó..."
+            value={motivoDisputa}
+            onChange={(e) => setMotivoDisputa(e.target.value)}
+            required
+          />
           </div>
 
           <div className="fila-botones margen-top-16">
@@ -689,15 +691,15 @@ export default function MyReservationsPage() {
       >
         <form onSubmit={handleEnviarCalificacion}>
           <div className="campo-grupo">
-            <label>Puntuación (1 a 5 estrellas)</label>
-
-            <select
-              className="campo-input"
-              value={calificacionPuntos}
-              onChange={(e) =>
-                setCalificacionPuntos(Number(e.target.value))
-              }
-            >
+          <label htmlFor="reserva-puntuacion">Puntuación (1 a 5 estrellas)</label>
+          <select
+            id="reserva-puntuacion"
+            className="campo-input"
+            value={calificacionPuntos}
+            onChange={(e) =>
+              setCalificacionPuntos(Number(e.target.value))
+            }
+          >
               <option value="5">
                 ⭐⭐⭐⭐⭐ 5 - Excelente calidad y puntualidad
               </option>
@@ -709,9 +711,9 @@ export default function MyReservationsPage() {
           </div>
 
           <div className="campo-grupo">
-            <label>Comentario u observaciones</label>
-
+            <label htmlFor="reserva-comentario">Comentario u observaciones</label>
             <textarea
+              id="reserva-comentario"
               className="campo-input"
               rows={3}
               placeholder="¿Qué tal estuvo la frescura y presentación del producto?"
