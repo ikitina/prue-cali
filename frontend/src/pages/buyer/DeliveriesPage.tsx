@@ -114,9 +114,9 @@ export default function DeliveriesPage() {
     }
   }, [user]);
 
-  useEffect(() => {
-    void cargarEntregas();
-  }, [cargarEntregas]);
+useEffect(() => {
+  void cargarEntregas();
+}, []);
 
   const tieneDisputa = (reservaId: number) => {
     return disputas.some((d) => Number(d.reserva_id) === Number(reservaId));
