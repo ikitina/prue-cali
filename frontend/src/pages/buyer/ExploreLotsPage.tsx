@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import type { FormEvent } from "react";
 import { useAuth } from "../../context/authContexto";
@@ -31,7 +32,7 @@ export default function ExploreLotsPage() {
   const [generalAlert, setGeneralAlert] = useState<EstadoAlerta | null>(null);
 
   useEffect(() => {
-    cargarLotes();
+    void cargarLotes();
   }, []);
 
   async function cargarLotes() {
@@ -41,9 +42,11 @@ export default function ExploreLotsPage() {
         obtenerLotes({ estado: "Activo" }),
         obtenerCategorias(),
       ]);
+
       if (resLotes.status === "fulfilled" && Array.isArray(resLotes.value)) {
         setLotes(resLotes.value);
       }
+
       if (resCats.status === "fulfilled" && Array.isArray(resCats.value)) {
         setCategorias(resCats.value);
       }
@@ -65,10 +68,13 @@ export default function ExploreLotsPage() {
 
   const confirmarReserva = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
     if (!loteModal || !user?.id) return;
 
     const cant = Number(cantidadReserva);
-    const disponible = Number(loteModal.cantidad || 0) - Number(loteModal.kg_reservados || 0);
+    const disponible =
+      Number(loteModal.cantidad || 0) -
+      Number(loteModal.kg_reservados || 0);
 
     if (cant <= 0 || cant > disponible) {
       setModalAlert({
@@ -88,14 +94,20 @@ export default function ExploreLotsPage() {
         cantidad: cant,
       });
 
-      setModalAlert({ type: "ok", message: "¡Reserva creada con exito!" });
-      
-      setTimeout(async () => {
+      setModalAlert({
+        type: "ok",
+        message: "¡Reserva creada con exito!",
+      });
+
+      setTimeout(() => {
         cerrarModalReserva();
-        await cargarLotes();
+        void cargarLotes();
       }, 1200);
     } catch (err) {
-      setModalAlert({ type: "error", message: mensajeError(err, "Error al crear la reserva.") });
+      setModalAlert({
+        type: "error",
+        message: mensajeError(err, "Error al crear la reserva."),
+      });
     } finally {
       setReservaLoading(false);
     }
@@ -103,19 +115,40 @@ export default function ExploreLotsPage() {
 
   const lotesFiltrados = lotes.filter((l) => {
     const q = busqueda.toLowerCase();
-    const coincideBusqueda = !q || (l.producto || "").toLowerCase().includes(q) || (l.productor || "").toLowerCase().includes(q);
-    const coincideCat = !categoriaSeleccionada || (l.categoria) === categoriaSeleccionada;
-    
-    const pMin = parseFloat(precioMin);
-    const pMax = parseFloat(precioMax);
-    const coincidePrecioMin = isNaN(pMin) || l.precio_kg >= pMin;
-    const coincidePrecioMax = isNaN(pMax) || l.precio_kg <= pMax;
+
+    const coincideBusqueda =
+      !q ||
+      (l.producto || "").toLowerCase().includes(q) ||
+      (l.productor || "").toLowerCase().includes(q);
+
+    const coincideCat =
+      !categoriaSeleccionada || l.categoria === categoriaSeleccionada;
+
+    const pMin = Number.parseFloat(precioMin);
+    const pMax = Number.parseFloat(precioMax);
+
+    const coincidePrecioMin =
+      Number.isNaN(pMin) || l.precio_kg >= pMin;
+
+    const coincidePrecioMax =
+      Number.isNaN(pMax) || l.precio_kg <= pMax;
 
     const fCosecha = l.fecha_cosecha;
-    const coincideDesde = !cosechaDesde || (fCosecha && fCosecha >= cosechaDesde);
-    const coincideHasta = !cosechaHasta || (fCosecha && fCosecha <= cosechaHasta);
 
-    return coincideBusqueda && coincideCat && coincidePrecioMin && coincidePrecioMax && coincideDesde && coincideHasta;
+    const coincideDesde =
+      !cosechaDesde || (fCosecha && fCosecha >= cosechaDesde);
+
+    const coincideHasta =
+      !cosechaHasta || (fCosecha && fCosecha <= cosechaHasta);
+
+    return (
+      coincideBusqueda &&
+      coincideCat &&
+      coincidePrecioMin &&
+      coincidePrecioMax &&
+      coincideDesde &&
+      coincideHasta
+    );
   });
 
   return (
@@ -123,16 +156,23 @@ export default function ExploreLotsPage() {
       <div className="cabecera-panel">
         <div>
           <h2>Explorar Lotes Disponibles</h2>
-          <p>Busque cultivos disponibles y reserve directamente con el productor.</p>
+          <p>
+            Busque cultivos disponibles y reserve directamente con el productor.
+          </p>
         </div>
       </div>
 
-      <Alert type={generalAlert?.type} message={generalAlert?.message} onClose={() => setGeneralAlert(null)} />
+      <Alert
+        type={generalAlert?.type}
+        message={generalAlert?.message}
+        onClose={() => setGeneralAlert(null)}
+      />
 
       <div className="margen-top-32">
         <div className="fila-titulo-panel">
           <h3 className="titulo-panel">Lotes Disponibles</h3>
         </div>
+
         <div className="barra-filtro">
           <input
             type="text"
@@ -141,6 +181,7 @@ export default function ExploreLotsPage() {
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
           />
+
           <select
             className="campo-input input-angosto"
             value={categoriaSeleccionada}
@@ -153,14 +194,50 @@ export default function ExploreLotsPage() {
               </option>
             ))}
           </select>
-          <input type="number" className="campo-input input-angosto" placeholder="Precio mín $/kg" min="0" value={precioMin} onChange={e => setPrecioMin(e.target.value)} />
-          <input type="number" className="campo-input input-angosto" placeholder="Precio máx $/kg" min="0" value={precioMax} onChange={e => setPrecioMax(e.target.value)} />
-          <input type="date" className="campo-input input-angosto" title="Cosecha desde" value={cosechaDesde} onChange={e => setCosechaDesde(e.target.value)} />
-          <input type="date" className="campo-input input-angosto" title="Cosecha hasta" value={cosechaHasta} onChange={e => setCosechaHasta(e.target.value)} />
-          <select className="campo-input input-angosto" title="Distancia" value={radioKm} onChange={e => setRadioKm(e.target.value)}>
-             <option value="">Cualquier distancia</option>
-             <option value="20">Hasta 20 km</option>
-             <option value="50">Hasta 50 km</option>
+
+          <input
+            type="number"
+            className="campo-input input-angosto"
+            placeholder="Precio mín $/kg"
+            min="0"
+            value={precioMin}
+            onChange={(e) => setPrecioMin(e.target.value)}
+          />
+
+          <input
+            type="number"
+            className="campo-input input-angosto"
+            placeholder="Precio máx $/kg"
+            min="0"
+            value={precioMax}
+            onChange={(e) => setPrecioMax(e.target.value)}
+          />
+
+          <input
+            type="date"
+            className="campo-input input-angosto"
+            title="Cosecha desde"
+            value={cosechaDesde}
+            onChange={(e) => setCosechaDesde(e.target.value)}
+          />
+
+          <input
+            type="date"
+            className="campo-input input-angosto"
+            title="Cosecha hasta"
+            value={cosechaHasta}
+            onChange={(e) => setCosechaHasta(e.target.value)}
+          />
+
+          <select
+            className="campo-input input-angosto"
+            title="Distancia"
+            value={radioKm}
+            onChange={(e) => setRadioKm(e.target.value)}
+          >
+            <option value="">Cualquier distancia</option>
+            <option value="20">Hasta 20 km</option>
+            <option value="50">Hasta 50 km</option>
           </select>
         </div>
 
@@ -176,26 +253,45 @@ export default function ExploreLotsPage() {
               <th>Accion</th>
             </tr>
           </thead>
+
           <tbody>
             {loading ? (
-              <tr><td colSpan={7} className="celda-vacia">Cargando...</td></tr>
+              <tr>
+                <td colSpan={7} className="celda-vacia">
+                  Cargando...
+                </td>
+              </tr>
             ) : lotesFiltrados.length === 0 ? (
-              <tr><td colSpan={7} className="celda-vacia">Sin lotes disponibles</td></tr>
+              <tr>
+                <td colSpan={7} className="celda-vacia">
+                  Sin lotes disponibles
+                </td>
+              </tr>
             ) : (
               lotesFiltrados.map((lote) => {
                 const total = Number(lote.cantidad || 0);
                 const reservado = Number(lote.kg_reservados || 0);
                 const disponible = total - reservado;
+
                 return (
                   <tr key={lote.id}>
                     <td>{lote.producto}</td>
-                    <td>{lote.productor || '—'}</td>
-                    <td>{disponible.toLocaleString('es-CO')} kg</td>
+                    <td>{lote.productor || "—"}</td>
+                    <td>{disponible.toLocaleString("es-CO")} kg</td>
                     <td>{lote.categoria}</td>
-                    <td>{lote.fecha_cosecha || '—'}</td>
-                    <td><span className="etiqueta etiqueta-verde">{lote.estado || 'Activo'}</span></td>
+                    <td>{lote.fecha_cosecha || "—"}</td>
                     <td>
-                      <button className="btn-tabla btn-editar" onClick={() => abrirModalReserva(lote)}>Reservar</button>
+                      <span className="etiqueta etiqueta-verde">
+                        {lote.estado || "Activo"}
+                      </span>
+                    </td>
+                    <td>
+                      <button
+                        className="btn-tabla btn-editar"
+                        onClick={() => abrirModalReserva(lote)}
+                      >
+                        Reservar
+                      </button>
                     </td>
                   </tr>
                 );
@@ -213,25 +309,52 @@ export default function ExploreLotsPage() {
       >
         {loteModal && (
           <form onSubmit={confirmarReserva}>
-            <Alert type={modalAlert?.type} message={modalAlert?.message} onClose={() => setModalAlert(null)} />
-            
+            <Alert
+              type={modalAlert?.type}
+              message={modalAlert?.message}
+              onClose={() => setModalAlert(null)}
+            />
+
             {loteModal.imagen_url ? (
-              <img src={loteModal.imagen_url} alt="Producto" style={{ width: "100%", height: "140px", objectFit: "cover", borderRadius: "8px", marginBottom: "12px" }} />
+              <img
+                src={loteModal.imagen_url}
+                alt="Producto"
+                style={{
+                  width: "100%",
+                  height: "140px",
+                  objectFit: "cover",
+                  borderRadius: "8px",
+                  marginBottom: "12px",
+                }}
+              />
             ) : null}
 
             <div className="campo-grupo">
-              <label>Producto</label>
-              <input type="text" className="campo-input" readOnly value={loteModal.producto} />
-            </div>
-            
-            <div className="campo-grupo">
-              <label>Productor</label>
-              <input type="text" className="campo-input" readOnly value={loteModal.productor || '—'} />
+              <label htmlFor="producto-lote">Producto</label>
+              <input
+                id="producto-lote"
+                type="text"
+                className="campo-input"
+                readOnly
+                value={loteModal.producto}
+              />
             </div>
 
             <div className="campo-grupo">
-              <label>Cantidad (kg)</label>
+              <label htmlFor="productor-lote">Productor</label>
               <input
+                id="productor-lote"
+                type="text"
+                className="campo-input"
+                readOnly
+                value={loteModal.productor || "—"}
+              />
+            </div>
+
+            <div className="campo-grupo">
+              <label htmlFor="cantidad-reserva">Cantidad (kg)</label>
+              <input
+                id="cantidad-reserva"
                 type="number"
                 className="campo-input"
                 placeholder="Ej: 50"
@@ -241,20 +364,40 @@ export default function ExploreLotsPage() {
                 required
               />
             </div>
-            
+
             <div className="campo-grupo">
-              <label>Fecha de Entrega Deseada</label>
-              <input type="date" className="campo-input" value={fechaEntrega} onChange={e => setFechaEntrega(e.target.value)} />
+              <label htmlFor="fecha-entrega">
+                Fecha de Entrega Deseada
+              </label>
+              <input
+                id="fecha-entrega"
+                type="date"
+                className="campo-input"
+                value={fechaEntrega}
+                onChange={(e) => setFechaEntrega(e.target.value)}
+              />
             </div>
 
             <div className="fila-botones">
-              <button type="submit" className="btn-verde" disabled={reservaLoading}>Confirmar Reserva</button>
-              <button type="button" className="btn-verde btn-borde" onClick={cerrarModalReserva}>Cancelar</button>
+              <button
+                type="submit"
+                className="btn-verde"
+                disabled={reservaLoading}
+              >
+                Confirmar Reserva
+              </button>
+
+              <button
+                type="button"
+                className="btn-verde btn-borde"
+                onClick={cerrarModalReserva}
+              >
+                Cancelar
+              </button>
             </div>
           </form>
         )}
       </Modal>
-
     </>
   );
 }
