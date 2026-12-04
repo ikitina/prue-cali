@@ -56,7 +56,7 @@ export default function ProvidersPage() {
   };
 
   useEffect(() => {
-    cargarProveedores();
+    void cargarProveedores();
   }, []);
 
   // Stats calculados
@@ -132,7 +132,7 @@ export default function ProvidersPage() {
         setAlert({ type: "ok", message: "Proveedor registrado con éxito." });
       }
       setModalOpen(false);
-      cargarProveedores();
+      await cargarProveedores();
     } catch (err) {
       setModalAlert({ type: "error", message: mensajeError(err, "Error al guardar proveedor.") });
     } finally {
@@ -145,7 +145,7 @@ export default function ProvidersPage() {
     try {
       await eliminarProveedorApi(id);
       setAlert({ type: "ok", message: "Proveedor eliminado con éxito." });
-      cargarProveedores();
+      await cargarProveedores();
     } catch (err) {
       setAlert({ type: "error", message: mensajeError(err, "No se pudo eliminar el proveedor.") });
     }
@@ -270,7 +270,7 @@ export default function ProvidersPage() {
                       <button
                         type="button"
                         className="btn-tabla btn-eliminar"
-                        onClick={() => handleEliminar(p.id)}
+                        onClick={() => void handleEliminar(p.id)}
                       >
                         🗑️ Eliminar
                       </button>
