@@ -55,7 +55,7 @@ export default function CategoriesPage() {
   };
 
   useEffect(() => {
-    cargarCategorias();
+    void cargarCategorias();
   }, []);
 
   const abrirCrear = () => {
@@ -88,7 +88,7 @@ export default function CategoriesPage() {
         setAlert({ type: "ok", message: "Categoría registrada con éxito." });
       }
       setModalOpen(false);
-      cargarCategorias();
+      await cargarCategorias();
     } catch (err) {
       setModalAlert({ type: "error", message: mensajeError(err, "Error al guardar la categoría.") });
     } finally {
@@ -101,7 +101,7 @@ export default function CategoriesPage() {
     try {
       await eliminarCategoriaApi(nombre);
       setAlert({ type: "ok", message: "Categoría eliminada." });
-      cargarCategorias();
+      await cargarCategorias();
     } catch (err) {
       setAlert({ type: "error", message: mensajeError(err, "No se pudo eliminar la categoría.") });
     }
@@ -165,7 +165,12 @@ export default function CategoriesPage() {
                 <h3 className="titulo-panel">Categorías Registradas</h3>
                 <p>Lista de categorías disponibles para los productos y lotes.</p>
             </div>
-            <button className="btn-verde btn-borde" onClick={cargarCategorias}>🔄 Actualizar</button>
+            <button
+              className="btn-verde btn-borde"
+              onClick={() => void cargarCategorias()}
+            >
+              🔄 Actualizar
+            </button>
         </div>
         <table className="tabla-datos">
           <thead>
@@ -203,7 +208,7 @@ export default function CategoriesPage() {
                       <button
                         type="button"
                         className="btn-tabla btn-eliminar"
-                        onClick={() => handleEliminar(c.nombre)}
+                        onClick={() => void handleEliminar(c.nombre)}
                       >
                         🗑️ Eliminar
                       </button>
@@ -227,8 +232,11 @@ export default function CategoriesPage() {
           <Alert type={modalAlert?.type} message={modalAlert?.message} onClose={() => setModalAlert(null)} />
 
           <div className="campo-grupo">
-            <label>Nombre de la Categoría *</label>
+            <label htmlFor="nombre-categoria">
+              Nombre de la Categoría *
+            </label>
             <input
+              id="nombre-categoria"
               type="text"
               className="campo-input"
               value={formData.nombre}
