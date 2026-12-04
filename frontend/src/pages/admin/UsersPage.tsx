@@ -142,7 +142,7 @@ export default function UsersPage() {
         }
         // Igual que en el registro, el id del usuario es su número de documento
         const numeroDocumento = formData.numero_documento.trim();
-        const id = parseInt(numeroDocumento, 10);
+        const id = Number.parseInt(numeroDocumento, 10);
         if (!Number.isFinite(id) || id <= 0) {
           setModalAlert({ type: "error", message: "El número de documento debe ser numérico." });
           setSaving(false);
