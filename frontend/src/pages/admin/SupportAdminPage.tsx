@@ -33,14 +33,14 @@ export default function SupportAdminPage() {
   };
 
   useEffect(() => {
-    cargarTickets();
+    void cargarTickets();
   }, []);
 
   const handleCambiarEstado = async (id: number, nuevoEstado: string) => {
     try {
       await actualizarEstadoSoporte(id, nuevoEstado);
       setAlert({ type: "ok", message: `Ticket #${id} actualizado a ${nuevoEstado}.` });
-      cargarTickets();
+      await cargarTickets();
     } catch (err) {
       setAlert({ type: "error", message: mensajeError(err, "No se pudo actualizar el ticket.") });
     }
@@ -51,7 +51,7 @@ export default function SupportAdminPage() {
     try {
       await eliminarTicketSoporte(id);
       setAlert({ type: "ok", message: "Ticket eliminado." });
-      cargarTickets();
+      await cargarTickets();
     } catch (err) {
       setAlert({ type: "error", message: mensajeError(err, "No se pudo eliminar el ticket.") });
     }
@@ -179,7 +179,7 @@ export default function SupportAdminPage() {
                       className="campo-input" 
                       style={{ padding: "4px 8px" }} 
                       value={t.estado}
-                      onChange={(e) => handleCambiarEstado(t.id, e.target.value)}
+                      onChange={(e) => void handleCambiarEstado(t.id, e.target.value)}
                     >
                         <option value="Pendiente">Pendiente</option>
                         <option value="En proceso">En proceso</option>
@@ -196,7 +196,7 @@ export default function SupportAdminPage() {
                         </button>
                         <button
                           className="btn-tabla btn-eliminar"
-                          onClick={() => handleEliminar(t.id)}
+                          onClick={() => void handleEliminar(t.id)}
                         >
                           Eliminar
                         </button>
