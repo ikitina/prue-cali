@@ -21,42 +21,49 @@ export default function AdminDashboardPage() {
   const [comisionAlert, setComisionAlert] = useState<EstadoAlerta | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    async function loadData() {
-      try {
-        const [u, r, p, l, c] = await Promise.allSettled([
-          obtenerUsuarios(),
-          obtenerRoles(),
-          obtenerProveedores(),
-          obtenerLotes(),
-          obtenerComision(),
-        ]);
+useEffect(() => {
+  async function loadData() {
+    try {
+      const [u, r, p, l, c] = await Promise.allSettled([
+        obtenerUsuarios(),
+        obtenerRoles(),
+        obtenerProveedores(),
+        obtenerLotes(),
+        obtenerComision(),
+      ]);
 
-        const listU = u.status === "fulfilled" && Array.isArray(u.value) ? u.value : [];
-        const listR = r.status === "fulfilled" && Array.isArray(r.value) ? r.value : [];
-        const listP = p.status === "fulfilled" && Array.isArray(p.value) ? p.value : [];
-        const listL = l.status === "fulfilled" && Array.isArray(l.value) ? l.value : [];
+      const listU = u.status === "fulfilled" && Array.isArray(u.value) ? u.value : [];
+      const listR = r.status === "fulfilled" && Array.isArray(r.value) ? r.value : [];
+      const listP = p.status === "fulfilled" && Array.isArray(p.value) ? p.value : [];
+      const listL = l.status === "fulfilled" && Array.isArray(l.value) ? l.value : [];
 
-        setStats({
-          usuarios: listU.length,
-          roles: listR.length,
-          proveedores: listP.length,
-          lotes: listL.filter(lote => lote.estado === "Activo" || lote.estado === "Publicado").length,
-        });
+      setStats({
+        usuarios: listU.length,
+        roles: listR.length,
+        proveedores: listP.length,
+        lotes: listL.filter(
+          lote => lote.estado === "Activo" || lote.estado === "Publicado"
+        ).length,
+      });
 
-        setUsuariosRecientes(listU.slice(0, 5));
-        setProveedoresRecientes(listP.slice(0, 5));
+      setUsuariosRecientes(listU.slice(0, 5));
+      setProveedoresRecientes(listP.slice(0, 5));
 
-        if (c.status === "fulfilled" && c.value != null) {
-          const valor = c.value.comision_pct;
-          if (valor != null) setComision(Number(valor));
-        }
-      } finally {
-        setLoading(false);
+      if (c.status === "fulfilled" && c.value != null) {
+        const valor = c.value.comision_pct;
+
+        if (valor != null) setComision(Number(valor));
       }
+
+    } catch (err) {
+      console.error("Error al cargar los datos del panel:", err);
+    } finally {
+      setLoading(false);
     }
-    loadData();
-  }, []);
+  }
+
+  void loadData();
+}, []);
 
 
   const handleGuardarComision = async () => {
