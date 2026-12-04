@@ -112,7 +112,13 @@ export default function CategoriesPage() {
   );
   
   const totalLotes = categorias.reduce((total, c) => total + (c.lotes || 0), 0);
-  const mayor = categorias.length > 0 ? categorias.reduce((prev, current) => (prev.lotes > current.lotes) ? prev : current) : null;
+  const mayor = categorias.reduce<CategoriaConLotes | null>(
+  (prev, current) => {
+    if (prev === null) return current;
+    return prev.lotes > current.lotes ? prev : current;
+  },
+  null
+);
 
   return (
     <>
