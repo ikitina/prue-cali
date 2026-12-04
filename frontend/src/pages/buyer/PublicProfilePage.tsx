@@ -14,33 +14,39 @@ export default function PublicProfilePage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    async function loadData() {
-      if (!id) {
-        setError("Falta el id del productor en la URL (ej: /perfil-publico/5)");
-        setLoading(false);
-        return;
-      }
-      try {
-        const [resPerfil, resCalifs] = await Promise.allSettled([
-          obtenerPerfilPublico(id),
-          obtenerCalificaciones(Number(id)),
-        ]);
-
-        if (resPerfil.status === "fulfilled") {
-          setPerfil(resPerfil.value);
-        } else {
-          setError(resPerfil.reason?.message || "Productor no encontrado");
-        }
-
-        if (resCalifs.status === "fulfilled") {
-          setCalificaciones(resCalifs.value.calificaciones ?? []);
-        }
-      } finally {
-        setLoading(false);
-      }
+  async function loadData() {
+    if (!id) {
+      setError("Falta el id del productor en la URL (ej: /perfil-publico/5)");
+      setLoading(false);
+      return;
     }
-    loadData();
-  }, [id]);
+
+    try {
+      const [resPerfil, resCalifs] = await Promise.allSettled([
+        obtenerPerfilPublico(id),
+        obtenerCalificaciones(Number(id)),
+      ]);
+
+      if (resPerfil.status === "fulfilled") {
+        setPerfil(resPerfil.value);
+      } else {
+        setError(resPerfil.reason?.message || "Productor no encontrado");
+      }
+
+      if (resCalifs.status === "fulfilled") {
+        setCalificaciones(resCalifs.value.calificaciones ?? []);
+      }
+
+    } catch (err) {
+      console.error("Error al cargar el perfil público:", err);
+      setError("No se pudo cargar el perfil del productor.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  void loadData();
+}, [id]);
 
   if (loading) return <p className="celda-vacia" style={{ padding: "40px" }}>Cargando perfil público...</p>;
   if (error || !perfil) {
