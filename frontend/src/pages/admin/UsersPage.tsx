@@ -69,7 +69,7 @@ export default function UsersPage() {
   };
 
   useEffect(() => {
-    cargarDatos();
+    void cargarDatos();
   }, []);
 
   const abrirCrear = () => {
@@ -163,7 +163,7 @@ export default function UsersPage() {
       }
 
       setModalOpen(false);
-      cargarDatos();
+      await cargarDatos();
     } catch (err) {
       setModalAlert({ type: "error", message: mensajeError(err, "Error al procesar usuario.") });
     } finally {
@@ -176,7 +176,7 @@ export default function UsersPage() {
     try {
       await eliminarUsuarioApi(id);
       setAlert({ type: "ok", message: "Usuario eliminado." });
-      cargarDatos();
+      await cargarDatos();
     } catch (err) {
       setAlert({ type: "error", message: mensajeError(err, "No se pudo eliminar el usuario.") });
     }
@@ -312,7 +312,7 @@ export default function UsersPage() {
                       <button
                         type="button"
                         className="btn-tabla btn-eliminar"
-                        onClick={() => handleEliminar(u.id)}
+                        onClick={() => void handleEliminar(u.id)}
                       >
                         Eliminar
                       </button>
