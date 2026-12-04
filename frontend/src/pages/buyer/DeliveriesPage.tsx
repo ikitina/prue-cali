@@ -377,10 +377,16 @@ useEffect(() => {
         <form onSubmit={handleConfirmarRecepcion}>
           <Alert type={modalAlert?.type} message={modalAlert?.message} onClose={() => setModalAlert(null)} />
           <div className="campo-grupo">
-            <label>Producto</label>
-            <input type="text" className="campo-input" readOnly value={modalRecepcion?.producto || ""} />
-          </div>
-          <div className="campo-grupo">
+  <label htmlFor="producto">Producto</label>
+  <input
+    id="producto"
+    type="text"
+    className="campo-input"
+    readOnly
+    value={modalRecepcion?.producto || ""}
+  />
+</div>
+<div className="campo-grupo">
             <label>Código de confirmación</label>
             <input type="text" className="campo-input" maxLength={6} inputMode="numeric" placeholder="6 dígitos que le compartió el productor" value={codigoConfirmacion} onChange={(e) => setCodigoConfirmacion(e.target.value)} required />
           </div>
