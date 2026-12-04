@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import type { FormEvent } from "react";
 import {
@@ -37,17 +38,29 @@ export default function RolesPage() {
         obtenerUsuarios(),
       ]);
 
-      setRoles(resRoles.status === "fulfilled" && Array.isArray(resRoles.value) ? resRoles.value : []);
-      setUsuarios(resUsuarios.status === "fulfilled" && Array.isArray(resUsuarios.value) ? resUsuarios.value : []);
+      setRoles(
+        resRoles.status === "fulfilled" && Array.isArray(resRoles.value)
+          ? resRoles.value
+          : []
+      );
+
+      setUsuarios(
+        resUsuarios.status === "fulfilled" && Array.isArray(resUsuarios.value)
+          ? resUsuarios.value
+          : []
+      );
     } catch (err) {
-      setAlert({ type: "error", message: mensajeError(err, "Error al cargar datos de roles.") });
+      setAlert({
+        type: "error",
+        message: mensajeError(err, "Error al cargar datos de roles."),
+      });
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    cargarDatos();
+    void cargarDatos();
   }, []);
 
   const abrirCrear = () => {
@@ -70,10 +83,15 @@ export default function RolesPage() {
 
   const handleGuardar = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
     if (!formData.nombre.trim()) {
-      setModalAlert({ type: "error", message: "El nombre del rol es obligatorio." });
+      setModalAlert({
+        type: "error",
+        message: "El nombre del rol es obligatorio.",
+      });
       return;
     }
+
     setSaving(true);
     setModalAlert(null);
 
@@ -82,15 +100,20 @@ export default function RolesPage() {
         await editarRolApi(rolEditando.id, formData);
         setAlert({ type: "ok", message: "Rol actualizado correctamente." });
       } else {
-        // El backend exige el id: se usa el siguiente disponible
-        const nuevoId = roles.reduce((max, r) => Math.max(max, r.id), 0) + 1;
+        const nuevoId =
+          roles.reduce((max, r) => Math.max(max, r.id), 0) + 1;
+
         await registrarRol({ id: nuevoId, ...formData });
         setAlert({ type: "ok", message: "Rol creado exitosamente." });
       }
+
       setModalOpen(false);
-      cargarDatos();
+      void cargarDatos();
     } catch (err) {
-      setModalAlert({ type: "error", message: mensajeError(err, "No se pudo guardar el rol.") });
+      setModalAlert({
+        type: "error",
+        message: mensajeError(err, "No se pudo guardar el rol."),
+      });
     } finally {
       setSaving(false);
     }
@@ -98,12 +121,16 @@ export default function RolesPage() {
 
   const handleEliminar = async (id: number) => {
     if (!(await confirmar("¿Seguro que deseas eliminar este rol?"))) return;
+
     try {
       await eliminarRolApi(id);
       setAlert({ type: "ok", message: "Rol eliminado." });
-      cargarDatos();
+      void cargarDatos();
     } catch (err) {
-      setAlert({ type: "error", message: mensajeError(err, "No se pudo eliminar el rol.") });
+      setAlert({
+        type: "error",
+        message: mensajeError(err, "No se pudo eliminar el rol."),
+      });
     }
   };
 
@@ -129,9 +156,20 @@ export default function RolesPage() {
         </button>
       </div>
 
-      <Alert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
+      <Alert
+        type={alert?.type}
+        message={alert?.message}
+        onClose={() => setAlert(null)}
+      />
 
-      <div className="contenedor-tabla margen-top-24" style={{ background: "#fff", padding: "20px", borderRadius: "10px" }}>
+      <div
+        className="contenedor-tabla margen-top-24"
+        style={{
+          background: "#fff",
+          padding: "20px",
+          borderRadius: "10px",
+        }}
+      >
         <table className="tabla-datos">
           <thead>
             <tr>
@@ -145,18 +183,30 @@ export default function RolesPage() {
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={6} className="celda-vacia">Cargando...</td></tr>
+              <tr>
+                <td colSpan={6} className="celda-vacia">
+                  Cargando...
+                </td>
+              </tr>
             ) : roles.length === 0 ? (
-              <tr><td colSpan={6} className="celda-vacia">Sin roles registrados.</td></tr>
+              <tr>
+                <td colSpan={6} className="celda-vacia">
+                  Sin roles registrados.
+                </td>
+              </tr>
             ) : (
               roles.map((r) => (
                 <tr key={r.id}>
                   <td>{r.id}</td>
-                  <td><strong>{r.nombre}</strong></td>
+                  <td>
+                    <strong>{r.nombre}</strong>
+                  </td>
                   <td>{r.descripcion || "—"}</td>
                   <td>{r.permisos || "Ver"}</td>
                   <td>
-                    <span className="badge badge-azul">{contarAsignados(r.nombre)}</span>
+                    <span className="badge badge-azul">
+                      {contarAsignados(r.nombre)}
+                    </span>
                   </td>
                   <td>
                     <div className="acciones-tabla">
@@ -183,50 +233,71 @@ export default function RolesPage() {
         </table>
       </div>
 
-      {/* Modal */}
       <Modal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
         title={rolEditando ? `Editar Rol #${rolEditando.id}` : "Nuevo Rol"}
       >
         <form onSubmit={handleGuardar}>
-          <Alert type={modalAlert?.type} message={modalAlert?.message} onClose={() => setModalAlert(null)} />
+          <Alert
+            type={modalAlert?.type}
+            message={modalAlert?.message}
+            onClose={() => setModalAlert(null)}
+          />
 
           <div className="campo-grupo">
-            <label>Nombre del Rol *</label>
+            <label htmlFor="nombre-rol">Nombre del Rol *</label>
             <input
+              id="nombre-rol"
               type="text"
               className="campo-input"
               placeholder="Ej: Supervisor"
               value={formData.nombre}
-              onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, nombre: e.target.value })
+              }
               required
             />
           </div>
 
           <div className="campo-grupo">
-            <label>Descripción</label>
+            <label htmlFor="descripcion-rol">Descripción</label>
             <textarea
+              id="descripcion-rol"
               className="campo-input"
               rows={3}
               placeholder="Qué puede hacer este rol..."
               value={formData.descripcion}
-              onChange={(e) => setFormData({ ...formData, descripcion: e.target.value })}
-            ></textarea>
+              onChange={(e) =>
+                setFormData({ ...formData, descripcion: e.target.value })
+              }
+            />
           </div>
 
           <div className="campo-grupo">
-            <label>Permisos (separados por coma)</label>
+            <label htmlFor="permisos-rol">
+              Permisos (separados por coma)
+            </label>
             <input
+              id="permisos-rol"
               type="text"
               className="campo-input"
               placeholder="Ver, Crear, Editar, Eliminar"
               value={formData.permisos}
-              onChange={(e) => setFormData({ ...formData, permisos: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, permisos: e.target.value })
+              }
             />
           </div>
 
-          <div className="fila-botones" style={{ marginTop: "20px", display: "flex", gap: "10px" }}>
+          <div
+            className="fila-botones"
+            style={{
+              marginTop: "20px",
+              display: "flex",
+              gap: "10px",
+            }}
+          >
             <button type="submit" className="btn-verde" disabled={saving}>
               {saving ? "Guardando..." : "Guardar"}
             </button>
