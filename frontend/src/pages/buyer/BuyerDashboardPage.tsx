@@ -10,42 +10,52 @@ export default function BuyerDashboardPage() {
   const [favoritos, setFavoritos] = useState<Favorito[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    async function loadData() {
-      if (!user?.id) return;
-      try {
-        const [resReservas, resFavs] = await Promise.allSettled([
-          obtenerReservas({ comprador_id: user.id }),
-          obtenerFavoritos(user.id),
-        ]);
+useEffect(() => {
+  async function loadData() {
+    if (!user?.id) return;
 
-        let cantReservas = 0;
-        let kg = 0;
-        let total = 0;
+    try {
+      const [resReservas, resFavs] = await Promise.allSettled([
+        obtenerReservas({ comprador_id: user.id }),
+        obtenerFavoritos(user.id),
+      ]);
 
-        if (resReservas.status === "fulfilled" && Array.isArray(resReservas.value)) {
-          cantReservas = resReservas.value.length;
-          resReservas.value.forEach((r) => {
-            kg += Number(r.cantidad || 0);
-            total += Number(r.cantidad || 0) * Number(r.precio_kg || 0);
-          });
-        }
+      let cantReservas = 0;
+      let kg = 0;
+      let total = 0;
 
-        const favList = resFavs.status === "fulfilled" && Array.isArray(resFavs.value) ? resFavs.value : [];
-        setFavoritos(favList);
+      if (resReservas.status === "fulfilled" && Array.isArray(resReservas.value)) {
+        cantReservas = resReservas.value.length;
 
-        setStats({
-          reservas: cantReservas,
-          kgCamino: kg,
-          gasto: total,
-          favoritos: favList.length,
+        resReservas.value.forEach((r) => {
+          kg += Number(r.cantidad || 0);
+          total += Number(r.cantidad || 0) * Number(r.precio_kg || 0);
         });
-      } finally {
-        setLoading(false);
       }
+
+      const favList =
+        resFavs.status === "fulfilled" && Array.isArray(resFavs.value)
+          ? resFavs.value
+          : [];
+
+      setFavoritos(favList);
+
+      setStats({
+        reservas: cantReservas,
+        kgCamino: kg,
+        gasto: total,
+        favoritos: favList.length,
+      });
+
+    } catch (err) {
+      console.error("Error al cargar el panel del comprador:", err);
+    } finally {
+      setLoading(false);
     }
-    loadData();
-  }, [user?.id]);
+  }
+
+  void loadData();
+}, [user?.id]);
 
   return (
     <>
