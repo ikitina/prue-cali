@@ -68,32 +68,33 @@ export default function ReportsAdminPage() {
       Reporte Financiero{" "}
       <span className="badge-rol badge-admin">ADMIN</span>
     </h2>
-    <p>RF-41 — vista general de la salud financiera de la plataforma</p>
+    
+<p>RF-41 — vista general de la salud financiera de la plataforma</p>
   </div>
 
- <div style={{ display: "flex", gap: "8px" }}>
-  <button
-    className="btn-verde btn-borde"
-    onClick={() => {
-      void handleExportarCSV().catch((err) => {
-        setAlert({
-          type: "error",
-          message: mensajeError(err, "Error al exportar el reporte.")
+  <div style={{ display: "flex", gap: "8px" }}>
+    <button
+      className="btn-verde btn-borde"
+      onClick={() => {
+        void handleExportarCSV().catch((err) => {
+          setAlert({
+            type: "error",
+            message: mensajeError(err, "Error al exportar el reporte.")
+          });
         });
-      });
-    }}
-  >
-    ⬇️ Exportar CSV
-  </button>
+      }}
+    >
+      ⬇️ Exportar CSV
+    </button>
 
-  <button
-    className="btn-verde btn-borde"
-    onClick={() => window.print()}
-  >
-    🖨️ Exportar PDF
-  </button>
-</div>
+    <button
+      className="btn-verde btn-borde"
+      onClick={() => window.print()}
+    >
+      🖨️ Exportar PDF
+    </button>
   </div>
+</div>
 </div>
 
 <div
