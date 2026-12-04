@@ -70,7 +70,7 @@ export default function MyReservationsPage() {
   }, [user]);
 
   useEffect(() => {
-    cargarReservas();
+    void cargarReservas();
   }, [cargarReservas]);
 
   // Cancelar reserva
@@ -346,7 +346,7 @@ export default function MyReservationsPage() {
 
       setTimeout(() => {
         setModalPago(null);
-        cargarReservas();
+        void cargarReservas();
       }, 1800);
     } catch (e) {
       setAlert({
@@ -488,7 +488,7 @@ export default function MyReservationsPage() {
                           <button
                             type="button"
                             className="btn-tabla btn-editar"
-                            onClick={() => abrirModalPago(r)}
+                            onClick={() => void abrirModalPago(r)}
                           >
                             💳 Pagar
                           </button>
@@ -648,7 +648,7 @@ export default function MyReservationsPage() {
           <button
             type="button"
             className="btn-verde"
-            onClick={() => ejecutarPago(null)}
+            onClick={() => void ejecutarPago(null)}
             style={{ flex: 1 }}
           >
             Pagar todo
@@ -658,7 +658,7 @@ export default function MyReservationsPage() {
             <button
               type="button"
               className="btn-verde btn-borde"
-              onClick={() => setMostrarAnticipo(true)}
+              onClick={() => void setMostrarAnticipo(true)}
               style={{ flex: 1 }}
             >
               Abonar anticipo
@@ -673,7 +673,7 @@ export default function MyReservationsPage() {
             <button
               type="button"
               className="btn-verde"
-              onClick={() => ejecutarPago(montoAnticipoActual)}
+              onClick={() => void ejecutarPago(montoAnticipoActual)}
             >
               Pagar anticipo
             </button>
