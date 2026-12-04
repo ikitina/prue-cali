@@ -56,87 +56,97 @@ export default function ReportsAdminPage() {
     }
   };
 
-  return (
-    <>
-      <div className="banner-panel banner-historial" style={{ marginBottom: "20px", padding: "12px", background: "#f0f4f8", borderRadius: "8px" }}>
-        <span>📈 Volumen de transacciones, comisiones, disputas y usuarios activos</span>
-      </div>
-
-<div className="cabecera-panel">
-  <div>
-    <h2>
-      Reporte Financiero{" "}
-      <span className="badge-rol badge-admin">ADMIN</span>
-    </h2>
-    
-<p>RF-41 — vista general de la salud financiera de la plataforma</p>
-  </div>
-
-  <div style={{ display: "flex", gap: "8px" }}>
-    <button
-      className="btn-verde btn-borde"
-      onClick={() => {
-        void handleExportarCSV().catch((err) => {
-          setAlert({
-            type: "error",
-            message: mensajeError(err, "Error al exportar el reporte.")
-          });
-        });
+return (
+  <>
+    <div
+      className="banner-panel banner-historial"
+      style={{
+        marginBottom: "20px",
+        padding: "12px",
+        background: "#f0f4f8",
+        borderRadius: "8px"
       }}
     >
-      ⬇️ Exportar CSV
-    </button>
+      <span>📈 Volumen de transacciones, comisiones, disputas y usuarios activos</span>
+    </div>
 
-    <button
-      className="btn-verde btn-borde"
-      onClick={() => window.print()}
+    <div className="cabecera-panel">
+      <div>
+        <h2>
+          Reporte Financiero{" "}
+          <span className="badge-rol badge-admin">ADMIN</span>
+        </h2>
+        <p>RF-41 — vista general de la salud financiera de la plataforma</p>
+      </div>
+
+      <div style={{ display: "flex", gap: "8px" }}>
+        <button
+          className="btn-verde btn-borde"
+          onClick={() => {
+            void handleExportarCSV().catch((err) => {
+              setAlert({
+                type: "error",
+                message: mensajeError(err, "Error al exportar el reporte.")
+              });
+            });
+          }}
+        >
+          ⬇️ Exportar CSV
+        </button>
+
+        <button
+          className="btn-verde btn-borde"
+          onClick={() => window.print()}
+        >
+          🖨️ Exportar PDF
+        </button>
+      </div>
+    </div>
+
+    <div
+      className="barra-filtro margen-top-16"
+      style={{
+        display: "flex",
+        gap: "12px",
+        alignItems: "flex-end",
+        marginBottom: "20px"
+      }}
     >
-      🖨️ Exportar PDF
-    </button>
-  </div>
-</div>
-</div>
+      <div className="campo-grupo" style={{ marginBottom: 0 }}>
+        <label htmlFor="reporte-fecha-desde">Desde</label>
+        <input
+          id="reporte-fecha-desde"
+          type="date"
+          className="campo-input"
+          value={fechaDesde}
+          onChange={(e) => setFechaDesde(e.target.value)}
+        />
+      </div>
 
-<div
-  className="barra-filtro margen-top-16"
-  style={{
-    display: "flex",
-    gap: "12px",
-    alignItems: "flex-end",
-    marginBottom: "20px"
-  }}
->
-  <div className="campo-grupo" style={{ marginBottom: 0 }}>
-    <label htmlFor="reporte-fecha-desde">Desde</label>
-    <input
-      id="reporte-fecha-desde"
-      type="date"
-      className="campo-input"
-      value={fechaDesde}
-      onChange={(e) => setFechaDesde(e.target.value)}
+      <div className="campo-grupo" style={{ marginBottom: 0 }}>
+        <label htmlFor="reporte-fecha-hasta">Hasta</label>
+        <input
+          id="reporte-fecha-hasta"
+          type="date"
+          className="campo-input"
+          value={fechaHasta}
+          onChange={(e) => setFechaHasta(e.target.value)}
+        />
+      </div>
+
+      <button
+        className="btn-verde"
+        onClick={() => void cargarReporte()}
+      >
+        Filtrar
+      </button>
+    </div>
+
+    <Alert
+      type={alert?.type}
+      message={alert?.message}
+      onClose={() => setAlert(null)}
     />
-  </div>
-
-  <div className="campo-grupo" style={{ marginBottom: 0 }}>
-    <label htmlFor="reporte-fecha-hasta">Hasta</label>
-    <input
-      id="reporte-fecha-hasta"
-      type="date"
-      className="campo-input"
-      value={fechaHasta}
-      onChange={(e) => setFechaHasta(e.target.value)}
-    />
-  </div>
-
-  <button
-    className="btn-verde"
-    onClick={() => void cargarReporte()}
-  >
-    Filtrar
-  </button>
-</div>
-
-      <Alert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
 
       {loading ? (
         <p className="celda-vacia" style={{ padding: "40px" }}>Generando reporte...</p>
