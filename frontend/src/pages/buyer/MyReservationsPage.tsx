@@ -50,6 +50,29 @@ export default function MyReservationsPage() {
   const [mostrarBotonAnticipo, setMostrarBotonAnticipo] = useState(false);
   const [textoAnticipo, setTextoAnticipo] = useState("");
 
+const ejecutarAccionFormulario = async (
+  setLoadingAccion: (valor: boolean) => void,
+  accion: () => Promise<void>,
+  mensajeExito: string,
+  mensajeErrorDefault: string,
+  alCompletar?: () => void
+) => {
+  setLoadingAccion(true);
+
+  try {
+    await accion();
+    setAlert({ type: "ok", message: mensajeExito });
+    alCompletar?.();
+  } catch (err) {
+    setAlert({
+      type: "error",
+      message: mensajeError(err, mensajeErrorDefault),
+    });
+  } finally {
+    setLoadingAccion(false);
+  }
+};
+
   const cargarReservas = useCallback(async () => {
     if (!user?.id) return;
     try {
@@ -67,73 +90,84 @@ export default function MyReservationsPage() {
   }, [cargarReservas]);
 
   const handleConfirmarCancelacion = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!modalCancelar) return;
-    if (!motivoCancelacion.trim()) {
-        setAlert({ type: "error", message: "Escribe el motivo antes de confirmar." });
-        return;
-    }
+  e.preventDefault();
 
-    setCancelLoading(true);
-    try {
+  if (!modalCancelar) return;
+
+  const motivo = motivoCancelacion.trim();
+
+  if (!motivo) {
+    setAlert({ type: "error", message: "Escribe el motivo antes de confirmar." });
+    return;
+  }
+
+  await ejecutarAccionFormulario(
+    setCancelLoading,
+    async () => {
       await editarEstadoReserva(modalCancelar.id, {
         estado: "Cancelada",
-        motivo_cancelacion: motivoCancelacion.trim(),
+        motivo_cancelacion: motivo,
       });
-      setAlert({ type: "ok", message: "Reserva cancelada correctamente." });
+    },
+    "Reserva cancelada correctamente.",
+    "No se pudo cancelar la reserva.",
+    () => {
       setModalCancelar(null);
       setMotivoCancelacion("");
-      cargarReservas();
-    } catch (err) {
-      setAlert({ type: "error", message: mensajeError(err, "No se pudo cancelar la reserva.") });
-    } finally {
-      setCancelLoading(false);
+      void cargarReservas();
     }
-  };
-
+  );
+};
   const handleEnviarDisputa = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!modalDisputa) return;
-    if (!motivoDisputa.trim()) {
-        setAlert({ type: "error", message: "Describe el problema antes de enviar." });
-        return;
-    }
+  e.preventDefault();
 
-    setDisputaLoading(true);
-    try {
+  if (!modalDisputa) return;
+
+  const motivo = motivoDisputa.trim();
+
+  if (!motivo) {
+    setAlert({ type: "error", message: "Describe el problema antes de enviar." });
+    return;
+  }
+
+  await ejecutarAccionFormulario(
+    setDisputaLoading,
+    async () => {
       await crearDisputa({
         reserva_id: modalDisputa.id,
-        descripcion: motivoDisputa.trim(),
+        descripcion: motivo,
       });
-      setAlert({ type: "ok", message: "┬íDisputa reportada! Un administrador la revisar├í pronto." });
+    },
+    "¡Disputa reportada! Un administrador la revisará pronto.",
+    "No se pudo reportar: error desconocido",
+    () => {
       setModalDisputa(null);
       setMotivoDisputa("");
-    } catch (err) {
-      setAlert({ type: "error", message: mensajeError(err, "No se pudo reportar: error desconocido") });
-    } finally {
-      setDisputaLoading(false);
     }
-  };
+  );
+};
+ const handleEnviarCalificacion = async (e: FormEvent<HTMLFormElement>) => {
+  e.preventDefault();
 
-  const handleEnviarCalificacion = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!modalCalificar) return;
-    setCalificarLoading(true);
-    try {
+  if (!modalCalificar) return;
+
+  await ejecutarAccionFormulario(
+    setCalificarLoading,
+    async () => {
       await crearCalificacion({
         reserva_id: modalCalificar.id,
         estrellas: Number(calificacionPuntos),
         comentario: calificacionComentario.trim(),
       });
-      setAlert({ type: "ok", message: "┬íGracias por calificar al productor!" });
+    },
+    "¡Gracias por calificar al productor!",
+    "No se pudo registrar la calificación.",
+    () => {
       setModalCalificar(null);
       setCalificacionComentario("");
-    } catch (err) {
-      setAlert({ type: "error", message: mensajeError(err, "No se pudo registrar la calificaci├│n.") });
-    } finally {
-      setCalificarLoading(false);
     }
-  };
+  );
+};
 
   // RF-16: L├¡nea de tiempo
   const CICLO_CULTIVO = ['Siembra', 'Crecimiento', 'Listo', 'Cosechado'];
