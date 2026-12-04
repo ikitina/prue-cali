@@ -118,17 +118,27 @@ export default function ProducerReportsPage() {
 
         reservasRecibidas.forEach((r) => {
           const clave = claveMes(r.fecha);
-          ingresoPorMes[clave] = (ingresoPorMes[clave] || 0) + (r.cantidad * r.precio_kg);
-          kgPorMes[clave] = (kgPorMes[clave] || 0) + r.cantidad;
-          reservasPorMes[clave] = (reservasPorMes[clave] || 0) + 1;
-        });
 
-        const clavesOrdenadas = Object.keys(ingresoPorMes).sort();
-        const ultimosSeisMeses = clavesOrdenadas.slice(-6);
-        const itemsMes = ultimosSeisMeses.map((clave) => ({
-          etiqueta: etiquetaMes(clave),
-          valor: Math.round(ingresoPorMes[clave])
-        }));
+        ingresoPorMes[clave] =
+          (ingresoPorMes[clave] || 0) + (r.cantidad * r.precio_kg);
+
+        kgPorMes[clave] =
+          (kgPorMes[clave] || 0) + r.cantidad;
+
+        reservasPorMes[clave] =
+          (reservasPorMes[clave] || 0) + 1;
+      });
+
+const clavesOrdenadas = Object.keys(ingresoPorMes).sort(
+  (a, b) => a.localeCompare(b)
+);
+
+const ultimosSeisMeses = clavesOrdenadas.slice(-6);
+
+const itemsMes = ultimosSeisMeses.map((clave) => ({
+  etiqueta: etiquetaMes(clave),
+  valor: Math.round(ingresoPorMes[clave])
+}));
 
         setStats({
           cultivosActivos,
