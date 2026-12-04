@@ -8,7 +8,7 @@ import {
   crearDisputa,
   crearCalificacion,
   obtenerPagos,
-  crearPago
+  crearPago,
 } from "../../services/api";
 import Modal from "../../components/common/Modal";
 import Alert from "../../components/common/Alert";
@@ -17,9 +17,9 @@ import { mensajeError } from "../../utils/errores";
 
 export default function MyReservationsPage() {
   const { user } = useAuth();
+
   const [reservas, setReservas] = useState<Reserva[]>([]);
   const [loading, setLoading] = useState(true);
-  // Fecha de referencia fija durante la vida de la p├ígina (no cambia en cada render)
   const [hoy] = useState(() => new Date());
   const [alert, setAlert] = useState<EstadoAlerta | null>(null);
 
@@ -50,36 +50,20 @@ export default function MyReservationsPage() {
   const [mostrarBotonAnticipo, setMostrarBotonAnticipo] = useState(false);
   const [textoAnticipo, setTextoAnticipo] = useState("");
 
-const ejecutarAccionFormulario = async (
-  setLoadingAccion: (valor: boolean) => void,
-  accion: () => Promise<void>,
-  mensajeExito: string,
-  mensajeErrorDefault: string,
-  alCompletar?: () => void
-) => {
-  setLoadingAccion(true);
-
-  try {
-    await accion();
-    setAlert({ type: "ok", message: mensajeExito });
-    alCompletar?.();
-  } catch (err) {
-    setAlert({
-      type: "error",
-      message: mensajeError(err, mensajeErrorDefault),
-    });
-  } finally {
-    setLoadingAccion(false);
-  }
-};
-
   const cargarReservas = useCallback(async () => {
-    if (!user?.id) return;
+    if (!user?.id) {
+      setLoading(false);
+      return;
+    }
+
     try {
       const res = await obtenerReservas({ comprador_id: user.id });
       setReservas(Array.isArray(res) ? res : []);
     } catch (err) {
-      setAlert({ type: "error", message: mensajeError(err, "Error al cargar reservas.") });
+      setAlert({
+        type: "error",
+        message: mensajeError(err, "Error al cargar reservas."),
+      });
     } finally {
       setLoading(false);
     }
@@ -89,88 +73,138 @@ const ejecutarAccionFormulario = async (
     cargarReservas();
   }, [cargarReservas]);
 
-  const handleConfirmarCancelacion = async (e: FormEvent<HTMLFormElement>) => {
-  e.preventDefault();
+  // Cancelar reserva
+  const handleConfirmarCancelacion = async (
+    e: FormEvent<HTMLFormElement>,
+  ) => {
+    e.preventDefault();
 
-  if (!modalCancelar) return;
+    if (!modalCancelar) return;
 
-  const motivo = motivoCancelacion.trim();
+    if (!motivoCancelacion.trim()) {
+      setAlert({
+        type: "error",
+        message: "Escribe el motivo antes de confirmar.",
+      });
+      return;
+    }
 
-  if (!motivo) {
-    setAlert({ type: "error", message: "Escribe el motivo antes de confirmar." });
-    return;
-  }
+    setCancelLoading(true);
 
-  await ejecutarAccionFormulario(
-    setCancelLoading,
-    async () => {
+    try {
       await editarEstadoReserva(modalCancelar.id, {
         estado: "Cancelada",
-        motivo_cancelacion: motivo,
+        motivo_cancelacion: motivoCancelacion.trim(),
       });
-    },
-    "Reserva cancelada correctamente.",
-    "No se pudo cancelar la reserva.",
-    () => {
+
+      setAlert({
+        type: "ok",
+        message: "Reserva cancelada correctamente.",
+      });
+
       setModalCancelar(null);
       setMotivoCancelacion("");
-      void cargarReservas();
+      await cargarReservas();
+    } catch (err) {
+      setAlert({
+        type: "error",
+        message: mensajeError(err, "No se pudo cancelar la reserva."),
+      });
+    } finally {
+      setCancelLoading(false);
     }
-  );
-};
-  const handleEnviarDisputa = async (e: FormEvent<HTMLFormElement>) => {
-  e.preventDefault();
+  };
 
-  if (!modalDisputa) return;
+  // Reportar disputa
+  const handleEnviarDisputa = async (
+    e: FormEvent<HTMLFormElement>,
+  ) => {
+    e.preventDefault();
 
-  const motivo = motivoDisputa.trim();
+    if (!modalDisputa) return;
 
-  if (!motivo) {
-    setAlert({ type: "error", message: "Describe el problema antes de enviar." });
-    return;
-  }
+    if (!motivoDisputa.trim()) {
+      setAlert({
+        type: "error",
+        message: "Describe el problema antes de enviar.",
+      });
+      return;
+    }
 
-  await ejecutarAccionFormulario(
-    setDisputaLoading,
-    async () => {
+    setDisputaLoading(true);
+
+    try {
       await crearDisputa({
         reserva_id: modalDisputa.id,
-        descripcion: motivo,
+        descripcion: motivoDisputa.trim(),
       });
-    },
-    "¡Disputa reportada! Un administrador la revisará pronto.",
-    "No se pudo reportar: error desconocido",
-    () => {
+
+      setAlert({
+        type: "ok",
+        message: "¡Disputa reportada! Un administrador la revisará pronto.",
+      });
+
       setModalDisputa(null);
       setMotivoDisputa("");
+    } catch (err) {
+      setAlert({
+        type: "error",
+        message: mensajeError(
+          err,
+          "No se pudo reportar: error desconocido",
+        ),
+      });
+    } finally {
+      setDisputaLoading(false);
     }
-  );
-};
- const handleEnviarCalificacion = async (e: FormEvent<HTMLFormElement>) => {
-  e.preventDefault();
+  };
 
-  if (!modalCalificar) return;
+  // Enviar calificación
+  const handleEnviarCalificacion = async (
+    e: FormEvent<HTMLFormElement>,
+  ) => {
+    e.preventDefault();
 
-  await ejecutarAccionFormulario(
-    setCalificarLoading,
-    async () => {
+    if (!modalCalificar) return;
+
+    setCalificarLoading(true);
+
+    try {
       await crearCalificacion({
         reserva_id: modalCalificar.id,
         estrellas: Number(calificacionPuntos),
         comentario: calificacionComentario.trim(),
       });
-    },
-    "¡Gracias por calificar al productor!",
-    "No se pudo registrar la calificación.",
-    () => {
+
+      setAlert({
+        type: "ok",
+        message: "¡Gracias por calificar al productor!",
+      });
+
       setModalCalificar(null);
       setCalificacionComentario("");
-    }
-  );
-};
 
-  // RF-16: L├¡nea de tiempo
-  const CICLO_CULTIVO = ['Siembra', 'Crecimiento', 'Listo', 'Cosechado'];
+      await cargarReservas();
+    } catch (err) {
+      setAlert({
+        type: "error",
+        message: mensajeError(
+          err,
+          "No se pudo registrar la calificación.",
+        ),
+      });
+    } finally {
+      setCalificarLoading(false);
+    }
+  };
+
+  // RF-16: Línea de tiempo
+  const CICLO_CULTIVO = [
+    "Siembra",
+    "Crecimiento",
+    "Listo",
+    "Cosechado",
+  ];
 
   const mostrarLineaTiempo = (r: Reserva) => {
     setModalTimeline(r);
@@ -178,32 +212,73 @@ const ejecutarAccionFormulario = async (
 
   const renderLineaTiempo = () => {
     if (!modalTimeline) return null;
+
     const reserva = modalTimeline;
-    const estadoActual = reserva.estado_cultivo || 'Siembra';
+    const estadoActual = reserva.estado_cultivo || "Siembra";
     const indiceActual = CICLO_CULTIVO.indexOf(estadoActual);
-    const retrasado = reserva.fecha_cosecha && new Date(reserva.fecha_cosecha) < hoy && estadoActual !== 'Cosechado';
+
+    const retrasado =
+      reserva.fecha_cosecha &&
+      new Date(reserva.fecha_cosecha) < hoy &&
+      estadoActual !== "Cosechado";
 
     return (
       <div id="timeline-contenedor" className="margen-top-16">
         {CICLO_CULTIVO.map((etapa, i) => {
-          let clase = 'pendiente';
-          let icono = 'Ôùï';
-          if (i < indiceActual) { clase = 'ok'; icono = 'Ô£ô'; }
-          else if (i === indiceActual) {
-            clase = retrasado ? 'retraso' : 'ok';
-            icono = retrasado ? 'ÔÜá' : 'ÔùÅ';
+          let clase = "pendiente";
+          let icono = "○";
+
+          if (i < indiceActual) {
+            clase = "ok";
+            icono = "✓";
+          } else if (i === indiceActual) {
+            clase = retrasado ? "retraso" : "ok";
+            icono = retrasado ? "⚠" : "●";
           }
-          const nota = (i === indiceActual && retrasado)
-            ? <p style={{ color: "#c62828", fontSize: "0.85rem" }}>Se estimaba para el {reserva.fecha_cosecha} y todav├¡a no llega aqu├¡.</p>
-            : null;
+
+          const nota =
+            i === indiceActual && retrasado ? (
+              <p style={{ color: "#c62828", fontSize: "0.85rem" }}>
+                Se estimaba para el {reserva.fecha_cosecha} y todavía no
+                llega aquí.
+              </p>
+            ) : null;
+
           return (
-            <div className="paso-timeline" key={etapa} style={{ display: "flex", gap: "14px", position: "relative", paddingBottom: "24px" }}>
-              <div className={`punto-timeline ${clase}`} style={{
-                  width: "24px", height: "24px", borderRadius: "50%", flexShrink: 0,
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  fontSize: "0.8rem", color: "#fff", zIndex: 1,
-                  background: clase === 'ok' ? '#2e7d32' : clase === 'retraso' ? '#c62828' : '#bbb'
-              }}>{icono}</div>
+            <div
+              className="paso-timeline"
+              key={etapa}
+              style={{
+                display: "flex",
+                gap: "14px",
+                position: "relative",
+                paddingBottom: "24px",
+              }}
+            >
+              <div
+                className={`punto-timeline ${clase}`}
+                style={{
+                  width: "24px",
+                  height: "24px",
+                  borderRadius: "50%",
+                  flexShrink: 0,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: "0.8rem",
+                  color: "#fff",
+                  zIndex: 1,
+                  background:
+                    clase === "ok"
+                      ? "#2e7d32"
+                      : clase === "retraso"
+                        ? "#c62828"
+                        : "#bbb",
+                }}
+              >
+                {icono}
+              </div>
+
               <div>
                 <strong>{etapa}</strong>
                 {nota}
@@ -215,41 +290,71 @@ const ejecutarAccionFormulario = async (
     );
   };
 
+  // Abrir modal de pago
   const abrirModalPago = async (r: Reserva) => {
     setModalPago(r);
     setMontoAnticipoActual(null);
     setMostrarAnticipo(false);
     setMostrarBotonAnticipo(false);
-    setPagoResumen('Consultando saldo...');
+    setPagoResumen("Consultando saldo...");
+
     try {
-        const resumen = await obtenerPagos(r.id);
-        setPagoResumen(`Total: $${resumen.monto_total_reserva.toLocaleString('es-CO')} ┬À Pagado: $${resumen.monto_pagado.toLocaleString('es-CO')} ┬À Pendiente: $${resumen.monto_pendiente.toLocaleString('es-CO')}`);
-        if (resumen.anticipo_pct && resumen.monto_pagado === 0) {
-            setMontoAnticipoActual(resumen.monto_anticipo);
-            setTextoAnticipo(`El productor configur├│ un anticipo del ${resumen.anticipo_pct}%: $${resumen.monto_anticipo.toLocaleString('es-CO')}. El resto se paga como saldo antes de la entrega.`);
-            setMostrarBotonAnticipo(true);
-        }
+      const resumen = await obtenerPagos(r.id);
+
+      setPagoResumen(
+        `Total: $${resumen.monto_total_reserva.toLocaleString("es-CO")} · Pagado: $${resumen.monto_pagado.toLocaleString("es-CO")} · Pendiente: $${resumen.monto_pendiente.toLocaleString("es-CO")}`,
+      );
+
+      if (resumen.anticipo_pct && resumen.monto_pagado === 0) {
+        setMontoAnticipoActual(resumen.monto_anticipo);
+
+        setTextoAnticipo(
+          `El productor configuró un anticipo del ${resumen.anticipo_pct}%: $${resumen.monto_anticipo.toLocaleString("es-CO")}. El resto se paga como saldo antes de la entrega.`,
+        );
+
+        setMostrarBotonAnticipo(true);
+      }
     } catch {
-        setPagoResumen('');
+      setPagoResumen("");
     }
   };
 
+  // Ejecutar pago
   const ejecutarPago = async (montoParcial: number | null) => {
     if (!modalPago) return;
-    const datos: DatosPago = { reserva_id: modalPago.id, metodo: 'Simulado - Tarjeta' };
-    if (montoParcial) datos.monto = montoParcial;
+
+    const datos: DatosPago = {
+      reserva_id: modalPago.id,
+      metodo: "Simulado - Tarjeta",
+    };
+
+    if (montoParcial) {
+      datos.monto = montoParcial;
+    }
+
     try {
-        const pago = await crearPago(datos);
-        const msj = pago.reserva_completamente_pagada
-            ? `┬íPago completo! Total pagado: $${pago.monto_total_reserva.toLocaleString('es-CO')}.`
-            : `┬íAbono de $${pago.monto.toLocaleString('es-CO')} registrado! Pendiente: $${pago.monto_pendiente.toLocaleString('es-CO')}.`;
-        setAlert({ type: "ok", message: msj });
-        setTimeout(() => {
-            setModalPago(null);
-            cargarReservas();
-        }, 1800);
+      const pago = await crearPago(datos);
+
+      const msj = pago.reserva_completamente_pagada
+        ? `¡Pago completo! Total pagado: $${pago.monto_total_reserva.toLocaleString("es-CO")}.`
+        : `¡Abono de $${pago.monto.toLocaleString("es-CO")} registrado! Pendiente: $${pago.monto_pendiente.toLocaleString("es-CO")}.`;
+
+      setAlert({
+        type: "ok",
+        message: msj,
+      });
+
+      setTimeout(() => {
+        setModalPago(null);
+        cargarReservas();
+      }, 1800);
     } catch (e) {
-        setAlert({ type: "error", message: 'No se pudo procesar el pago: ' + (mensajeError(e, 'Error desconocido')) });
+      setAlert({
+        type: "error",
+        message:
+          "No se pudo procesar el pago: " +
+          mensajeError(e, "Error desconocido"),
+      });
     }
   };
 
@@ -258,20 +363,40 @@ const ejecutarAccionFormulario = async (
       <div className="cabecera-panel">
         <div>
           <h2>Mis Reservas Activas</h2>
-          <p>Gestione sus reservas y comuniquese con el productor directamente.</p>
+          <p>
+            Gestione sus reservas y comuníquese con el productor directamente.
+          </p>
         </div>
+
         <div style={{ display: "flex", gap: "8px" }}>
-            <button className="btn-verde btn-borde" onClick={() => window.print()}>­ƒû¿´©Å Exportar PDF</button>
-            <Link to="/comprador/explorar-lotes" className="btn-verde">­ƒöì Explorar Lotes</Link>
+          <button
+            type="button"
+            className="btn-verde btn-borde"
+            onClick={() => window.print()}
+          >
+            Exportar PDF
+          </button>
+
+          <Link
+            to="/comprador/explorar-lotes"
+            className="btn-verde"
+          >
+            Explorar Lotes
+          </Link>
         </div>
       </div>
 
-      <Alert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
+      <Alert
+        type={alert?.type}
+        message={alert?.message}
+        onClose={() => setAlert(null)}
+      />
 
       <div className="margen-top-32">
         <div className="fila-titulo-panel">
-            <h3 className="titulo-panel">Mis Reservas Activas</h3>
+          <h3 className="titulo-panel">Mis Reservas Activas</h3>
         </div>
+
         <table className="tabla-datos">
           <thead>
             <tr>
@@ -283,47 +408,116 @@ const ejecutarAccionFormulario = async (
               <th>Acciones</th>
             </tr>
           </thead>
+
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={6} className="celda-vacia">Cargando...</td>
+                <td colSpan={6} className="celda-vacia">
+                  Cargando...
+                </td>
               </tr>
             ) : reservas.length === 0 ? (
               <tr>
-                <td colSpan={6} className="celda-vacia">Sin reservas activas</td>
+                <td colSpan={6} className="celda-vacia">
+                  Sin reservas activas
+                </td>
               </tr>
             ) : (
               reservas.map((r) => {
-                const isCancelable = ["Pendiente", "Confirmada"].includes(r.estado);
+                const isCancelable = [
+                  "Pendiente",
+                  "Confirmada",
+                ].includes(r.estado);
+
                 const canPay = r.estado === "Confirmada";
-                const isDisputable = ["Entregada", "Calificada"].includes(r.estado);
+
+                const isDisputable = [
+                  "Entregada",
+                  "Calificada",
+                ].includes(r.estado);
+
+                // CORRECCIÓN: habilitar calificación para reservas entregadas.
+                const canRate = r.estado === "Entregada";
 
                 return (
                   <tr key={r.id}>
-                    <td>{r.producto || 'ÔÇö'}</td>
-                    <td>{r.productor || 'ÔÇö'}</td>
+                    <td>{r.producto || "—"}</td>
+                    <td>{r.productor || "—"}</td>
                     <td>{r.cantidad} kg</td>
-                    <td>{r.fecha_cosecha || r.fecha || 'ÔÇö'}</td>
+                    <td>{r.fecha_cosecha || r.fecha || "—"}</td>
+
                     <td>
-                      <span className="etiqueta etiqueta-azul">{r.estado}</span>
+                      <span className="etiqueta etiqueta-azul">
+                        {r.estado}
+                      </span>
                     </td>
+
                     <td>
-                      <div className="acciones-tabla" style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-                        <button className="btn-tabla btn-editar" onClick={() => mostrarLineaTiempo(r)}>­ƒôè L├¡nea de tiempo</button>
+                      <div
+                        className="acciones-tabla"
+                        style={{
+                          display: "flex",
+                          gap: "6px",
+                          flexWrap: "wrap",
+                        }}
+                      >
+                        <button
+                          type="button"
+                          className="btn-tabla btn-editar"
+                          onClick={() => mostrarLineaTiempo(r)}
+                        >
+                          📍 Línea de tiempo
+                        </button>
+
+                        {/* CORRECCIÓN PRINCIPAL: botón para abrir el modal */}
+                        {canRate && (
+                          <button
+                            type="button"
+                            className="btn-tabla btn-editar"
+                            onClick={() => {
+                              setModalCalificar(r);
+                              setCalificacionPuntos(5);
+                              setCalificacionComentario("");
+                            }}
+                          >
+                            ⭐ Calificar
+                          </button>
+                        )}
+
                         {canPay && (
-                            <button className="btn-tabla btn-editar" onClick={() => abrirModalPago(r)}>­ƒÆ│ Pagar</button>
+                          <button
+                            type="button"
+                            className="btn-tabla btn-editar"
+                            onClick={() => abrirModalPago(r)}
+                          >
+                            💳 Pagar
+                          </button>
                         )}
+
                         {isCancelable && (
-                            <button className="btn-tabla btn-eliminar" onClick={() => {
-                                setModalCancelar(r);
-                                setMotivoCancelacion("");
-                            }}>Cancelar</button>
+                          <button
+                            type="button"
+                            className="btn-tabla btn-eliminar"
+                            onClick={() => {
+                              setModalCancelar(r);
+                              setMotivoCancelacion("");
+                            }}
+                          >
+                            Cancelar
+                          </button>
                         )}
+
                         {isDisputable && (
-                            <button className="btn-tabla btn-editar" onClick={() => {
-                                setModalDisputa(r);
-                                setMotivoDisputa("");
-                            }}>­ƒÜ® Disputar</button>
+                          <button
+                            type="button"
+                            className="btn-tabla btn-editar"
+                            onClick={() => {
+                              setModalDisputa(r);
+                              setMotivoDisputa("");
+                            }}
+                          >
+                            ⚠️ Disputar
+                          </button>
                         )}
                       </div>
                     </td>
@@ -343,27 +537,31 @@ const ejecutarAccionFormulario = async (
       >
         <form onSubmit={handleConfirmarCancelacion}>
           <p className="texto-secundario">
-            Cu├®ntanos por qu├® cancelas ÔÇö le ayuda al productor a entender qu├® pas├│.
+            Cuéntanos por qué cancelas. Le ayuda al productor a entender qué
+            pasó.
           </p>
+
           <div className="campo-grupo margen-top-16">
             <label>Motivo</label>
             <textarea
               className="campo-input campo-textarea"
               rows={3}
-              placeholder="Ej: encontr├® el producto m├ís barato en otro lado, cambi├® de planes, etc."
+              placeholder="Ej: encontré el producto más barato en otro lado, cambié de planes, etc."
               value={motivoCancelacion}
               onChange={(e) => setMotivoCancelacion(e.target.value)}
               required
-            ></textarea>
+            />
           </div>
+
           <div className="fila-botones margen-top-16">
             <button
               type="submit"
               className="btn-verde"
               disabled={cancelLoading}
             >
-              {cancelLoading ? "Confirmando..." : "Confirmar cancelaci├│n"}
+              {cancelLoading ? "Confirmando..." : "Confirmar cancelación"}
             </button>
+
             <button
               type="button"
               className="btn-verde btn-borde"
@@ -379,27 +577,35 @@ const ejecutarAccionFormulario = async (
       <Modal
         isOpen={!!modalDisputa}
         onClose={() => setModalDisputa(null)}
-        title="­ƒÜ® Reportar Disputa"
+        title="⚠️ Reportar Disputa"
       >
         <form onSubmit={handleEnviarDisputa}>
           <p className="texto-secundario">
-            ├Üsalo si hubo un problema con esta entrega (producto incompleto, da├▒ado, no coincide con lo reservado, etc.). Un administrador la revisar├í.
+            Use it if there was a problem with this delivery (incomplete product,         damaged product, product does not match what was ordered, etc.). An administrator will
+            revisará.
           </p>
+
           <div className="campo-grupo margen-top-16">
-            <label>Descripci├│n del problema</label>
+            <label>Descripción del problema</label>
             <textarea
               className="campo-input"
               rows={4}
-              placeholder="Cu├®ntanos qu├® pas├│..."
+              placeholder="Cuéntanos qué pasó..."
               value={motivoDisputa}
               onChange={(e) => setMotivoDisputa(e.target.value)}
               required
-            ></textarea>
+            />
           </div>
+
           <div className="fila-botones margen-top-16">
-            <button type="submit" className="btn-verde" disabled={disputaLoading}>
+            <button
+              type="submit"
+              className="btn-verde"
+              disabled={disputaLoading}
+            >
               {disputaLoading ? "Enviando..." : "Reportar Disputa"}
             </button>
+
             <button
               type="button"
               className="btn-verde btn-borde"
@@ -415,9 +621,12 @@ const ejecutarAccionFormulario = async (
       <Modal
         isOpen={!!modalTimeline}
         onClose={() => setModalTimeline(null)}
-        title={`­ƒôè L├¡nea de Tiempo ÔÇö ${modalTimeline?.producto || ''}`}
+        title={`📍 Línea de Tiempo — ${modalTimeline?.producto || ""}`}
       >
-        <p className="texto-secundario">En rojo, los pasos que se pasaron de la fecha estimada.</p>
+        <p className="texto-secundario">
+          En rojo, los pasos que se pasaron de la fecha estimada.
+        </p>
+
         {renderLineaTiempo()}
       </Modal>
 
@@ -425,22 +634,50 @@ const ejecutarAccionFormulario = async (
       <Modal
         isOpen={!!modalPago}
         onClose={() => setModalPago(null)}
-        title={`­ƒÆ│ Pagar reserva #${modalPago?.id || ''}`}
+        title={`💳 Pagar reserva #${modalPago?.id || ""}`}
       >
         <p className="texto-secundario">{pagoResumen}</p>
-        
-        <div style={{ display: "flex", gap: "8px", marginTop: "16px" }}>
-            <button className="btn-verde" onClick={() => ejecutarPago(null)} style={{ flex: 1 }}>Pagar todo</button>
-            {mostrarBotonAnticipo && (
-                <button className="btn-verde btn-borde" onClick={() => setMostrarAnticipo(true)} style={{ flex: 1 }}>Abonar anticipo</button>
-            )}
+
+        <div
+          style={{
+            display: "flex",
+            gap: "8px",
+            marginTop: "16px",
+          }}
+        >
+          <button
+            type="button"
+            className="btn-verde"
+            onClick={() => ejecutarPago(null)}
+            style={{ flex: 1 }}
+          >
+            Pagar todo
+          </button>
+
+          {mostrarBotonAnticipo && (
+            <button
+              type="button"
+              className="btn-verde btn-borde"
+              onClick={() => setMostrarAnticipo(true)}
+              style={{ flex: 1 }}
+            >
+              Abonar anticipo
+            </button>
+          )}
         </div>
 
         {mostrarAnticipo && (
-            <div style={{ marginTop: "16px" }}>
-                <p className="texto-secundario">{textoAnticipo}</p>
-                <button className="btn-verde" onClick={() => ejecutarPago(montoAnticipoActual)}>Pagar anticipo</button>
-            </div>
+          <div style={{ marginTop: "16px" }}>
+            <p className="texto-secundario">{textoAnticipo}</p>
+
+            <button
+              type="button"
+              className="btn-verde"
+              onClick={() => ejecutarPago(montoAnticipoActual)}
+            >
+              Pagar anticipo
+            </button>
+          </div>
         )}
       </Modal>
 
@@ -452,29 +689,39 @@ const ejecutarAccionFormulario = async (
       >
         <form onSubmit={handleEnviarCalificacion}>
           <div className="campo-grupo">
-            <label>Puntuaci├│n (1 a 5 estrellas)</label>
+            <label>Puntuación (1 a 5 estrellas)</label>
+
             <select
               className="campo-input"
               value={calificacionPuntos}
-              onChange={(e) => setCalificacionPuntos(Number(e.target.value))}
+              onChange={(e) =>
+                setCalificacionPuntos(Number(e.target.value))
+              }
             >
-              <option value="5">Ô¡ÉÔ¡ÉÔ¡ÉÔ¡ÉÔ¡É 5 - Excelente calidad y puntualidad</option>
-              <option value="4">Ô¡ÉÔ¡ÉÔ¡ÉÔ¡É 4 - Muy buena</option>
-              <option value="3">Ô¡ÉÔ¡ÉÔ¡É 3 - Aceptable</option>
-              <option value="2">Ô¡ÉÔ¡É 2 - Regular</option>
-              <option value="1">Ô¡É 1 - Mala experiencia</option>
+              <option value="5">
+                ⭐⭐⭐⭐⭐ 5 - Excelente calidad y puntualidad
+              </option>
+              <option value="4">⭐⭐⭐⭐ 4 - Muy buena</option>
+              <option value="3">⭐⭐⭐ 3 - Aceptable</option>
+              <option value="2">⭐⭐ 2 - Regular</option>
+              <option value="1">⭐ 1 - Mala experiencia</option>
             </select>
           </div>
+
           <div className="campo-grupo">
             <label>Comentario u observaciones</label>
+
             <textarea
               className="campo-input"
               rows={3}
-              placeholder="┬┐Qu├® tal estuvo la frescura y presentaci├│n del producto?"
+              placeholder="¿Qué tal estuvo la frescura y presentación del producto?"
               value={calificacionComentario}
-              onChange={(e) => setCalificacionComentario(e.target.value)}
-            ></textarea>
+              onChange={(e) =>
+                setCalificacionComentario(e.target.value)
+              }
+            />
           </div>
+
           <div className="accion-formulario">
             <button
               type="button"
@@ -483,13 +730,19 @@ const ejecutarAccionFormulario = async (
             >
               Cerrar
             </button>
-            <button type="submit" className="btn-verde" disabled={calificarLoading}>
-              {calificarLoading ? "Guardando..." : "Enviar Calificaci├│n"}
+
+            <button
+              type="submit"
+              className="btn-verde"
+              disabled={calificarLoading}
+            >
+              {calificarLoading
+                ? "Guardando..."
+                : "Enviar Calificación"}
             </button>
           </div>
         </form>
       </Modal>
-
     </>
   );
 }
