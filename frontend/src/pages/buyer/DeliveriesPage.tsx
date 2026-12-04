@@ -440,8 +440,14 @@ useEffect(() => {
           <Alert type={modalAlert?.type} message={modalAlert?.message} onClose={() => setModalAlert(null)} />
           <p className="modal-descripcion">Califica de 1 a 5 estrellas y deja un comentario para ayudar a la reputación del productor.</p>
           <div className="campo-grupo">
-            <label>Producto</label>
-            <input type="text" className="campo-input" readOnly value={modalCalificacion?.producto || ""} />
+            <label htmlFor="producto">Producto</label>
+<input
+  id="producto"
+  type="text"
+  className="campo-input"
+  value={producto}
+  onChange={(e) => setProducto(e.target.value)}
+/>
           </div>
           <div className="campo-grupo">
             <label>Calificación</label>
