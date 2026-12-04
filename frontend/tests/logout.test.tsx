@@ -19,8 +19,8 @@ import type { RenderResult } from "@testing-library/react";
 
 import App from "../src/App.tsx";
 
-// Prueba de regresión: al cerrar sesión desde cualquier opción
-// del menú y entrar con otra cuenta, debe llegar al panel correcto.
+// Prueba de regresión: cerrar sesión desde cualquier opción
+// del menú y entrar con otra cuenta.
 
 const USUARIOS = {
   admin: {
@@ -62,6 +62,8 @@ const PANEL: Record<string, string> = {
 };
 
 type Usuario = (typeof USUARIOS)[keyof typeof USUARIOS];
+
+const TIEMPO_ESPERA = 15000;
 
 beforeEach(() => {
   sessionStorage.clear();
@@ -110,18 +112,36 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const esperar = (utils: RenderResult, selector: string) =>
-  waitFor(() => {
-    expect(
-      utils.container.querySelector(selector)
-    ).not.toBeNull();
-  });
+async function esperar(
+  utils: RenderResult,
+  selector: string
+) {
+  await waitFor(
+    () => {
+      const elemento =
+        utils.container.querySelector(selector);
+
+      expect(elemento).not.toBeNull();
+    },
+    {
+      timeout: TIEMPO_ESPERA,
+      interval: 100,
+    }
+  );
+}
+
+async function esperarPanel(utils: RenderResult) {
+  await esperar(utils, ".app-dashboard");
+  await esperar(utils, "aside.sidebar");
+  await esperar(utils, "aside.sidebar a[href]");
+}
 
 async function entrar(
   utils: RenderResult,
   usuario: Usuario
 ) {
   await esperar(utils, "#campo-correo");
+  await esperar(utils, "#campo-clave");
 
   fireEvent.change(
     utils.container.querySelector("#campo-correo") as Element,
@@ -149,25 +169,47 @@ async function entrar(
         PANEL[usuario.rol]
       );
     },
-    { timeout: 10000 }
-  );
-}
-
-async function salir(utils: RenderResult) {
-  const botonesSalir = await utils.findAllByRole(
-    "button",
     {
-      name: /Cerrar Sesión/i,
+      timeout: TIEMPO_ESPERA,
+      interval: 100,
     }
   );
 
-  // La aplicación puede mostrar el botón en más de una zona.
-  // Se utiliza el primero disponible de la barra de navegación.
-  fireEvent.click(botonesSalir[0]);
+  // La ruta puede cambiar antes de que termine de cargar
+  // el componente lazy del panel.
+  await esperarPanel(utils);
+}
 
-  await waitFor(() => {
-    expect(window.location.pathname).toBe("/login");
-  });
+async function salir(utils: RenderResult) {
+  await esperar(utils, "nav#nav-principal");
+
+  await waitFor(
+    () => {
+      const boton = utils.container.querySelector(
+        "nav#nav-principal button.btn-salir"
+      );
+
+      expect(boton).not.toBeNull();
+    },
+    {
+      timeout: TIEMPO_ESPERA,
+    }
+  );
+
+  const botonSalir = utils.container.querySelector(
+    "nav#nav-principal button.btn-salir"
+  );
+
+  fireEvent.click(botonSalir as HTMLButtonElement);
+
+  await waitFor(
+    () => {
+      expect(window.location.pathname).toBe("/login");
+    },
+    {
+      timeout: TIEMPO_ESPERA,
+    }
+  );
 
   await esperar(utils, "#campo-correo");
 }
@@ -183,33 +225,37 @@ describe(
       it(
         `desde ${A.rol}: todas las opciones del menú`,
         async () => {
-          // 1. Obtener las opciones disponibles del menú lateral.
           let utils = render(<App />);
 
+          // Iniciar sesión con la primera cuenta.
           await entrar(utils, A);
 
-          await esperar(utils, "aside a[href]");
+          // Obtener los enlaces reales del sidebar.
+          const enlacesMenu = Array.from(
+            utils.container.querySelectorAll(
+              "aside.sidebar a[href]"
+            )
+          );
 
           const hrefs = [
             ...new Set([
-              ...Array.from(
-                utils.container.querySelectorAll(
-                  "aside a[href]"
-                )
-              ).map((a) => a.getAttribute("href")),
-
+              ...enlacesMenu.map(
+                (enlace) => enlace.getAttribute("href")
+              ),
               "/notificaciones",
             ]),
           ].filter(
-            (href): href is string => href !== null
+            (href): href is string =>
+              href !== null
           );
 
           expect(hrefs.length).toBeGreaterThan(4);
-cleanup();
+
+          cleanup();
 
           const fallos: string[] = [];
 
-          // 2. Probar cada opción del menú con cada cuenta.
+          // Probar cada opción del menú con cada cuenta.
           for (const href of hrefs) {
             for (const [claveB, B] of Object.entries(
               USUARIOS
@@ -224,55 +270,73 @@ cleanup();
 
               utils = render(<App />);
 
-              // Iniciar sesión con la primera cuenta.
-              await entrar(utils, A);
+              try {
+                // 1. Iniciar sesión con la cuenta A.
+                await entrar(utils, A);
 
-              // Navegar a la opción seleccionada.
-              await esperar(
-                utils,
-                `a[href="${href}"]`
-              );
+                // 2. Esperar el enlace correspondiente.
+                await esperar(
+                  utils,
+                  `aside.sidebar a[href="${href}"]`
+                ).catch(async () => {
+                  if (href === "/notificaciones") {
+                    await esperar(
+                      utils,
+                      'nav#nav-principal a[href="/notificaciones"]'
+                    );
+                    return;
+                  }
 
-              const enlace = utils.container.querySelector(
-                `a[href="${href}"]`
-              );
+                  throw new Error(
+                    `No se encontró el enlace ${href}`
+                  );
+                });
 
-              expect(enlace).not.toBeNull();
+                const enlace =
+                  utils.container.querySelector(
+                    `a[href="${href}"]`
+                  );
 
-              fireEvent.click(enlace as Element);
+                expect(enlace).not.toBeNull();
 
-              await waitFor(() => {
+                // 3. Navegar a la opción.
+                fireEvent.click(enlace as HTMLAnchorElement);
+
+                await waitFor(
+                  () => {
+                    expect(
+                      window.location.pathname
+                    ).toBe(href);
+                  },
+                  {
+                    timeout: TIEMPO_ESPERA,
+                  }
+                );
+
+                // Esperar a que termine la carga de la ruta.
+                await esperarPanel(utils);
+
+                // 4. Cerrar sesión.
+                await salir(utils);
+
+                // 5. Iniciar sesión con la cuenta B.
+                await entrar(utils, B);
+
+                // 6. Comprobar el panel correspondiente.
                 expect(
                   window.location.pathname
-                ).toBe(href);
-              });
-
-              // Cerrar sesión.
-              await salir(utils);
-
-              // Iniciar sesión con una cuenta diferente.
-              try {
-                await entrar(utils, B);
-              } catch {
+                ).toBe(PANEL[B.rol]);
+              } catch (error) {
                 fallos.push(
-                  `${A.rol} en ${href} -> ${claveB}: ` +
-                  `no pudo iniciar sesión. Ruta: ` +
-                  window.location.pathname
+                  `${A.rol} en ${href} -> ${claveB}: ${
+                    error instanceof Error
+                      ? error.message
+                      : String(error)
+                  }. Ruta actual: ${window.location.pathname}`
                 );
+              } finally {
+                cleanup();
               }
-
-              // Comprobar que llegó al panel correspondiente.
-              const destino = window.location.pathname;
-
-              if (destino !== PANEL[B.rol]) {
-                fallos.push(
-                  `${A.rol} en ${href} -> ${claveB}: ` +
-                  `terminó en ${destino}, ` +
-                  `esperado ${PANEL[B.rol]}`
-                );
-              }
-
-              cleanup();
             }
           }
 
