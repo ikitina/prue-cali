@@ -102,7 +102,7 @@ export default function PaymentsPage() {
   }, [user]);
 
   useEffect(() => {
-    cargarFacturas();
+    void cargarFacturas();
   }, [cargarFacturas]);
 
   const abrirModalPago = useCallback(async (factura: Factura, reintento = false) => {
@@ -136,7 +136,7 @@ export default function PaymentsPage() {
       const encontrada = todasFacturas.find(f => String(f.reserva_id) === String(preselectedReservaId));
       if (encontrada) {
         preseleccionAbierta.current = true;
-        abrirModalPago(encontrada, encontrada.estado === "Pago fallido");
+        void abrirModalPago(encontrada, encontrada.estado === "Pago fallido");
       }
     }
   }, [loading, todasFacturas, preselectedReservaId, abrirModalPago]);
@@ -184,7 +184,7 @@ export default function PaymentsPage() {
       if (resultadoPago === "fallido") {
         setModalAlert({ type: "error", message: "❌ El pago fue rechazado. Puedes corregir el método o intentarlo nuevamente." });
         setTimeout(() => {
-          cargarFacturas();
+          void cargarFacturas();
         }, 1500);
       } else {
         const pagoCompleto = pago.reserva_completamente_pagada;
@@ -195,7 +195,7 @@ export default function PaymentsPage() {
         }
         setTimeout(() => {
           cerrarModalPago();
-          cargarFacturas();
+          void cargarFacturas();
         }, 1800);
       }
     } catch (err) {
@@ -206,8 +206,15 @@ export default function PaymentsPage() {
   };
 
   const descargarFactura = (numero: string) => {
-    avisar("Comprobante " + numero + "\n\nSe ha descargado su comprobante de pago exitosamente (simulado).");
-  };
+  void avisar(
+    "Comprobante " + numero + "\n\nSe ha descargado su comprobante de pago exitosamente (simulado)."
+  ).catch((err) => {
+    setAlertInfo({
+      type: "error",
+      message: mensajeError(err, "No se pudo mostrar el comprobante.")
+    });
+  });
+};
 
   const renderFila = (f: Factura) => {
     let claseEstado = "etiqueta-naranja";
@@ -216,11 +223,11 @@ export default function PaymentsPage() {
 
     let accion = null;
     if (f.estado === "Pagado") {
-      accion = <button className="btn-tabla btn-editar" onClick={() => descargarFactura(f.numero)}>Descargar</button>;
+      accion = <button className="btn-tabla btn-editar" onClick={() => void descargarFactura(f.numero)}>Descargar</button>;
     } else if (f.estado === "Pago fallido") {
-      accion = <button className="btn-tabla btn-editar" onClick={() => abrirModalPago(f, true)}>🔄 Reintentar</button>;
+      accion = <button className="btn-tabla btn-editar" onClick={() => void abrirModalPago(f, true)}>🔄 Reintentar</button>;
     } else {
-      accion = <button className="btn-tabla btn-editar" onClick={() => abrirModalPago(f, false)}>💳 Pagar ahora</button>;
+      accion = <button className="btn-tabla btn-editar" onClick={() => void abrirModalPago(f, false)}>💳 Pagar ahora</button>;
     }
 
     return (
@@ -340,7 +347,7 @@ export default function PaymentsPage() {
           </div>
 
           <div style={{ display: "flex", gap: "8px", marginTop: "16px" }}>
-            <button className="btn-verde" style={{ flex: 1 }} onClick={() => ejecutarPago(null)} disabled={pagoLoading}>
+            <button className="btn-verde" style={{ flex: 1 }} onClick={() => void ejecutarPago(null)} disabled={pagoLoading}>
               Pagar todo
             </button>
             {resumenPago?.anticipo_pct && resumenPago?.pagado === 0 && !mostrarAnticipo && (
@@ -355,7 +362,7 @@ export default function PaymentsPage() {
               <p className="texto-secundario">
                 El productor configuró un anticipo del {resumenPago.anticipo_pct}%: ${resumenPago.monto_anticipo.toLocaleString("es-CO")}. El resto se paga como saldo antes de la entrega.
               </p>
-              <button className="btn-verde" onClick={() => ejecutarPago(resumenPago.monto_anticipo)} disabled={pagoLoading}>
+              <button className="btn-verde" onClick={() => void ejecutarPago(resumenPago.monto_anticipo)} disabled={pagoLoading}>
                 Pagar anticipo
               </button>
             </div>
