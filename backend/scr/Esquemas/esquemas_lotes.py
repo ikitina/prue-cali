@@ -6,6 +6,35 @@ from pydantic import BaseModel, field_validator, model_validator
 # el valor como para verificar que solo se avance hacia adelante.
 ESTADOS_CULTIVO_VALIDOS = ["Siembra", "Crecimiento", "Listo", "Cosechado"]
 
+def validar_cantidad(v: Optional[int]) -> Optional[int]:
+    if v is not None and v <= 0:
+        raise ValueError("La cantidad debe ser mayor a 0")
+    return v
+
+
+def validar_estado(v: Optional[str]) -> Optional[str]:
+    if v is not None and v not in ("Activo", "Inactivo"):
+        raise ValueError("El estado debe ser 'Activo' o 'Inactivo'")
+    return v
+
+
+def validar_precio(v: Optional[float]) -> Optional[float]:
+    if v is not None and v < 0:
+        raise ValueError("El precio por kg no puede ser negativo")
+    return v
+
+
+def validar_anticipo(v: Optional[int]) -> Optional[int]:
+    if v is not None and not (1 <= v <= 99):
+        raise ValueError("El anticipo debe ser un porcentaje entre 1 y 99")
+    return v
+
+
+def validar_horas(v: Optional[int]) -> Optional[int]:
+    if v is not None and v <= 0:
+        raise ValueError("Las horas límite deben ser mayores a 0")
+    return v
+
 
 # ================= LOTES =================
 
@@ -31,38 +60,29 @@ class LoteCrear(BaseModel):
 
     @field_validator("cantidad")
     @classmethod
-    def cantidad_positiva(cls, v: int) -> int:
-        if v <= 0:
-            raise ValueError("La cantidad debe ser mayor a 0")
-        return v
+    def cantidad_positiva(cls, v: Optional[int]) -> Optional[int]:
+        return validar_cantidad(v)
 
     @field_validator("estado")
     @classmethod
-    def estado_valido(cls, v: str) -> str:
-        if v not in ("Activo", "Inactivo"):
-            raise ValueError("El estado debe ser 'Activo' o 'Inactivo'")
-        return v
+    def estado_valido(cls, v: Optional[str]) -> Optional[str]:
+        return validar_estado(v)
 
     @field_validator("precio_kg")
     @classmethod
     def precio_positivo(cls, v: Optional[float]) -> Optional[float]:
-        if v is not None and v < 0:
-            raise ValueError("El precio por kg no puede ser negativo")
-        return v
+        return validar_precio(v)
 
     @field_validator("anticipo_pct")
     @classmethod
     def anticipo_valido(cls, v: Optional[int]) -> Optional[int]:
-        if v is not None and not (1 <= v <= 99):
-            raise ValueError("El anticipo debe ser un porcentaje entre 1 y 99")
-        return v
+        return validar_anticipo(v)
 
     @field_validator("horas_limite_pago")
     @classmethod
     def horas_limite_valida(cls, v: Optional[int]) -> Optional[int]:
-        if v is not None and v <= 0:
-            raise ValueError("Las horas límite deben ser mayores a 0")
-        return v
+        return validar_horas(v)
+   
 
     @model_validator(mode="after")
     def horas_limite_requiere_anticipo(self):
@@ -88,37 +108,27 @@ class LoteEditar(BaseModel):
     @field_validator("cantidad")
     @classmethod
     def cantidad_positiva(cls, v: Optional[int]) -> Optional[int]:
-        if v is not None and v <= 0:
-            raise ValueError("La cantidad debe ser mayor a 0")
-        return v
+        return validar_cantidad(v)
 
     @field_validator("estado")
     @classmethod
     def estado_valido(cls, v: Optional[str]) -> Optional[str]:
-        if v is not None and v not in ("Activo", "Inactivo"):
-            raise ValueError("El estado debe ser 'Activo' o 'Inactivo'")
-        return v
+        return validar_estado(v)
 
     @field_validator("precio_kg")
     @classmethod
     def precio_positivo(cls, v: Optional[float]) -> Optional[float]:
-        if v is not None and v < 0:
-            raise ValueError("El precio por kg no puede ser negativo")
-        return v
+        return validar_precio(v)
 
     @field_validator("anticipo_pct")
     @classmethod
     def anticipo_valido(cls, v: Optional[int]) -> Optional[int]:
-        if v is not None and not (1 <= v <= 99):
-            raise ValueError("El anticipo debe ser un porcentaje entre 1 y 99")
-        return v
+        return validar_anticipo(v)
 
     @field_validator("horas_limite_pago")
     @classmethod
     def horas_limite_valida(cls, v: Optional[int]) -> Optional[int]:
-        if v is not None and v <= 0:
-            raise ValueError("Las horas límite deben ser mayores a 0")
-        return v
+        return validar_horas(v)
 
 
 # ── RF-13: avanzar el estado del cultivo (Siembra → Crecimiento → Listo → Cosechado) ──
