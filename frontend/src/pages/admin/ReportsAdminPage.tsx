@@ -95,36 +95,44 @@ export default function ReportsAdminPage() {
   </div>
 </div>
 
-      <div className="barra-filtro margen-top-16" style={{ display: "flex", gap: "12px", alignItems: "flex-end", marginBottom: "20px" }}>
-      <div className="campo-grupo" style={{ marginBottom: 0 }}>
-        <label htmlFor="reporte-fecha-desde">Desde</label>
-        <input
-          id="reporte-fecha-desde"
-          type="date"
-          className="campo-input"
-          value={fechaDesde}
-          onChange={(e) => setFechaDesde(e.target.value)}
-        />
-      </div>
-        <div className="campo-grupo" style={{ marginBottom: 0 }}>
-          <label htmlFor="reporte-fecha-hasta">Hasta</label>
-          <input
-            id="reporte-fecha-hasta"
-            type="date"
-            className="campo-input"
-            value={fechaHasta}
-            onChange={(e) => setFechaHasta(e.target.value)}
-          />
-        </div>
-        <button
-          className="btn-verde"
-          onClick={() => void cargarReporte()}
-        >
-          Filtrar
-        </button>
-          Filtrar
-        </button>
-      </div>
+<div
+  className="barra-filtro margen-top-16"
+  style={{
+    display: "flex",
+    gap: "12px",
+    alignItems: "flex-end",
+    marginBottom: "20px"
+  }}
+>
+  <div className="campo-grupo" style={{ marginBottom: 0 }}>
+    <label htmlFor="reporte-fecha-desde">Desde</label>
+    <input
+      id="reporte-fecha-desde"
+      type="date"
+      className="campo-input"
+      value={fechaDesde}
+      onChange={(e) => setFechaDesde(e.target.value)}
+    />
+  </div>
+
+  <div className="campo-grupo" style={{ marginBottom: 0 }}>
+    <label htmlFor="reporte-fecha-hasta">Hasta</label>
+    <input
+      id="reporte-fecha-hasta"
+      type="date"
+      className="campo-input"
+      value={fechaHasta}
+      onChange={(e) => setFechaHasta(e.target.value)}
+    />
+  </div>
+
+  <button
+    className="btn-verde"
+    onClick={() => void cargarReporte()}
+  >
+    Filtrar
+  </button>
+</div>
 
       <Alert type={alert?.type} message={alert?.message} onClose={() => setAlert(null)} />
 
