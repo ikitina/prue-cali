@@ -387,15 +387,30 @@ useEffect(() => {
   />
 </div>
 <div className="campo-grupo">
-            <label>Código de confirmación</label>
-            <input type="text" className="campo-input" maxLength={6} inputMode="numeric" placeholder="6 dígitos que le compartió el productor" value={codigoConfirmacion} onChange={(e) => setCodigoConfirmacion(e.target.value)} required />
-          </div>
-          <div className="fila-botones" style={{ marginTop: "15px", display: "flex", gap: "10px" }}>
-            <button type="submit" className="btn-verde" disabled={actionLoading}>Confirmar Recepción</button>
-            <button type="button" className="btn-verde btn-borde" onClick={() => setModalRecepcion(null)}>Cancelar</button>
-          </div>
-        </form>
-      </Modal>
+            <label htmlFor="codigo-confirmacion">Código de confirmación</label>
+<input
+  id="codigo-confirmacion"
+  type="text"
+  className="campo-input"
+  maxLength={6}
+  inputMode="numeric"
+  placeholder="6 dígitos que le compartió el productor"
+  value={codigoConfirmacion}
+  onChange={(e) => setCodigoConfirmacion(e.target.value)}
+  required
+/>
+</div>
+
+<div className="fila-botones" style={{ marginTop: "15px", display: "flex", gap: "10px" }}>
+  <button type="submit" className="btn-verde" disabled={actionLoading}>
+    Confirmar Recepción
+  </button>
+  <button type="button" className="btn-verde btn-borde" onClick={() => setModalRecepcion(null)}>
+    Cancelar
+  </button>
+</div>
+</form>
+</Modal>
 
       {/* Modal Seguimiento */}
       <Modal isOpen={!!modalSeguimiento} onClose={() => setModalSeguimiento(null)} title="📍 Ubicación del envío">
