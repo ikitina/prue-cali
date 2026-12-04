@@ -335,8 +335,9 @@ export default function UsersPage() {
         <form onSubmit={handleGuardar}>
           <div className="fila-campos">
             <div className="campo-grupo">
-              <label>Tipo de Documento</label>
+              <label htmlFor="usuario-tipo-documento">Tipo de Documento</label>
               <select
+                id="usuario-tipo-documento"
                 className="campo-input"
                 value={formData.tipo_documento}
                 onChange={(e) => setFormData({ ...formData, tipo_documento: e.target.value })}
@@ -349,8 +350,9 @@ export default function UsersPage() {
               </select>
             </div>
             <div className="campo-grupo">
-              <label>Nombre / Razon Social</label>
+              <label htmlFor="usuario-nombre">Nombre / Razon Social</label>
               <input
+                id="usuario-nombre"
                 type="text"
                 className="campo-input"
                 placeholder="Ej: Finca El Paraiso"
@@ -363,8 +365,9 @@ export default function UsersPage() {
 
           <div className="fila-campos">
             <div className="campo-grupo">
-              <label>Correo Electronico</label>
+              <label htmlFor="usuario-correo">Correo Electronico</label>
               <input
+                id="usuario-correo"
                 type="email"
                 className="campo-input"
                 placeholder="correo@empresa.com"
@@ -374,8 +377,9 @@ export default function UsersPage() {
               />
             </div>
             <div className="campo-grupo">
-              <label>Telefono</label>
+              <label htmlFor="usuario-telefono">Telefono</label>
               <input
+                id="usuario-telefono"
                 type="tel"
                 className="campo-input"
                 placeholder="+57 300 000 0000"
@@ -387,8 +391,9 @@ export default function UsersPage() {
 
           <div className="fila-campos">
             <div className="campo-grupo">
-              <label>Rol</label>
+              <label htmlFor="usuario-rol">Rol</label>
               <select
+                id="usuario-rol"
                 className="campo-input"
                 value={formData.rol_id}
                 onChange={(e) => setFormData({ ...formData, rol_id: Number(e.target.value) })}
@@ -401,8 +406,9 @@ export default function UsersPage() {
               </select>
             </div>
             <div className="campo-grupo">
-              <label>Estado</label>
+              <label htmlFor="usuario-estado">Estado</label>
               <select
+                id="usuario-estado"
                 className="campo-input"
                 value={formData.estado}
                 onChange={(e) => setFormData({ ...formData, estado: e.target.value as EstadoUsuario })}
@@ -414,8 +420,11 @@ export default function UsersPage() {
           </div>
 
           <div className="campo-grupo">
-            <label>Contrasena {usuarioEditando && "(dejar vacio para no cambiar)"}</label>
+            <label htmlFor="usuario-clave">
+              Contrasena {usuarioEditando && "(dejar vacio para no cambiar)"}
+            </label><label>Contrasena {usuarioEditando && "(dejar vacio para no cambiar)"}</label>
             <input
+              id="usuario-clave"
               type="password"
               className="campo-input"
               placeholder={usuarioEditando ? "••••••••" : "Nueva contrasena"}
