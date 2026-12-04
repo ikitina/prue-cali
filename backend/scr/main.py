@@ -144,15 +144,6 @@ ALLOWED_ORIGINS.extend([
 ])
 ALLOWED_ORIGINS = list(dict.fromkeys(ALLOWED_ORIGINS))
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=ALLOWED_ORIGINS,
-    allow_origin_regex=LOCAL_ORIGIN_REGEX,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type"],
-    allow_credentials=True,
-)
-
 # ─── Middleware de logging ────────────────────────────────────────────────────
 
 class LoggingMiddleware(BaseHTTPMiddleware):
