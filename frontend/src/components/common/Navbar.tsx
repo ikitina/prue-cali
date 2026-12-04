@@ -6,9 +6,9 @@ export default function Navbar() {
   const navigate = useNavigate();
 
   const handleLogout = async () => {
-    await logout();
-    await navigate("/login", { replace: true });
-  };
+  await logout();
+  await navigate("/login", { replace: true });
+};
 
   const getPanelLink = () => {
     if (!user) return "/";
