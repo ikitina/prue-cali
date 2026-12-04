@@ -115,7 +115,7 @@ export default function DeliveriesPage() {
   }, [user]);
 
   useEffect(() => {
-    cargarEntregas();
+    void cargarEntregas();
   }, [cargarEntregas]);
 
   const tieneDisputa = (reservaId: number) => {
@@ -146,7 +146,7 @@ export default function DeliveriesPage() {
       setTimeout(() => {
         setModalRecepcion(null);
         setCodigoConfirmacion("");
-        cargarEntregas();
+        void cargarEntregas();
       }, 1000);
     } catch (err) {
       setModalAlert({
@@ -178,7 +178,7 @@ export default function DeliveriesPage() {
         setModalCalificacion(null);
         setEstrellas(0);
         setComentarioCalificacion("");
-        cargarEntregas();
+        void cargarEntregas();
       }, 1000);
     } catch (err) {
       setModalAlert({ type: "error", message: mensajeError(err, "Error al guardar calificación.") });
@@ -201,7 +201,7 @@ export default function DeliveriesPage() {
       setTimeout(() => {
         setModalDisputa(null);
         setDescripcionDisputa("");
-        cargarEntregas();
+        void cargarEntregas();
       }, 1000);
     } catch (err) {
       setModalAlert({ type: "error", message: mensajeError(err, "Error al crear disputa.") });
@@ -332,7 +332,7 @@ export default function DeliveriesPage() {
                             <button className="btn-tabla btn-editar" onClick={() => { setModalRecepcion(item); setModalAlert(null); }}>
                               Confirmar recepción
                             </button>
-                            <button className="btn-tabla btn-editar" onClick={() => abrirModalSeguimiento(item)}>
+                            <button className="btn-tabla btn-editar" onClick={() => void abrirModalSeguimiento(item)}>
                               📍 Ver ubicación
                             </button>
                           </>
