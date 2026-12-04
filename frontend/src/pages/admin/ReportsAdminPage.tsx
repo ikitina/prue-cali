@@ -31,7 +31,7 @@ export default function ReportsAdminPage() {
   };
 
   useEffect(() => {
-    cargarReporte();
+    void cargarReporte();
   }, []); // eslint-disable-line
 
   const handleExportarCSV = async () => {
@@ -68,7 +68,19 @@ export default function ReportsAdminPage() {
           <p>RF-41 — vista general de la salud financiera de la plataforma</p>
         </div>
         <div style={{ display: "flex", gap: "8px" }}>
-          <button className="btn-verde btn-borde" onClick={handleExportarCSV}>
+          <button
+            className="btn-verde btn-borde"
+            onClick={() => {
+              void handleExportarCSV().catch((err) => {
+                setAlert({
+                  type: "error",
+                  message: mensajeError(err, "Error al exportar el reporte.")
+                });
+              });
+            }}
+          >
+            ⬇️ Exportar CSV
+          </button>
             ⬇️ Exportar CSV
           </button>
           <button className="btn-verde btn-borde" onClick={() => window.print()}>
@@ -78,25 +90,32 @@ export default function ReportsAdminPage() {
       </div>
 
       <div className="barra-filtro margen-top-16" style={{ display: "flex", gap: "12px", alignItems: "flex-end", marginBottom: "20px" }}>
-        <div className="campo-grupo" style={{ marginBottom: 0 }}>
-          <label>Desde</label>
+      <div className="campo-grupo" style={{ marginBottom: 0 }}>
+        <label htmlFor="reporte-fecha-desde">Desde</label>
           <input
+            id="reporte-fecha-desde"
             type="date"
             className="campo-input"
             value={fechaDesde}
             onChange={(e) => setFechaDesde(e.target.value)}
           />
-        </div>
+      </div>
         <div className="campo-grupo" style={{ marginBottom: 0 }}>
-          <label>Hasta</label>
-          <input
-            type="date"
-            className="campo-input"
-            value={fechaHasta}
-            onChange={(e) => setFechaHasta(e.target.value)}
-          />
+          <label htmlFor="reporte-fecha-hasta">Hasta</label>
+            <input
+              id="reporte-fecha-hasta"
+              type="date"
+              className="campo-input"
+              value={fechaHasta}
+              onChange={(e) => setFechaHasta(e.target.value)}
+            />
         </div>
-        <button className="btn-verde" onClick={cargarReporte}>
+        <button
+          className="btn-verde"
+          onClick={() => void cargarReporte()}
+        >
+          Filtrar
+        </button>
           Filtrar
         </button>
       </div>
