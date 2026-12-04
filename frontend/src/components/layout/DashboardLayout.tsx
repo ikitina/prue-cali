@@ -141,8 +141,9 @@ export default function DashboardLayout() {
           />
 
           <div className="campo-grupo">
-            <label>Asunto</label>
+            <label htmlFor="support-asunto">Asunto</label>
             <input
+              id="support-asunto"
               type="text"
               className="campo-input"
               value={supportData.asunto}
@@ -153,8 +154,9 @@ export default function DashboardLayout() {
           </div>
 
           <div className="campo-grupo">
-            <label>Descripción detallada</label>
+            <label htmlFor="support-mensaje">Descripción detallada</label>
             <textarea
+              id="support-mensaje"
               className="campo-input"
               rows={4}
               value={supportData.mensaje}
