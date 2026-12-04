@@ -449,26 +449,58 @@ useEffect(() => {
   onChange={(e) => setProducto(e.target.value)}
 />
           </div>
-          <div className="campo-grupo">
-            <label>Calificación</label>
-            <div className="estrellas-calificacion" style={{ display: "flex", gap: "10px", fontSize: "1.5rem", cursor: "pointer" }}>
-              {[1, 2, 3, 4, 5].map((star) => (
-                <span key={star} onClick={() => setEstrellas(star)} style={{ color: estrellas >= star ? "#ffc107" : "#ccc" }}>★</span>
-              ))}
-            </div>
-            <div className="texto-estrellas" style={{ marginTop: "5px" }}>
-              {estrellas === 1 && "⭐ Muy mala"}
-              {estrellas === 2 && "⭐⭐ Mala"}
-              {estrellas === 3 && "⭐⭐⭐ Regular"}
-              {estrellas === 4 && "⭐⭐⭐⭐ Buena"}
-              {estrellas === 5 && "⭐⭐⭐⭐⭐ Excelente"}
-              {!estrellas && "Seleccione una calificación"}
-            </div>
-          </div>
-          <div className="campo-grupo">
-            <label>Comentario (opcional)</label>
-            <textarea className="campo-input" rows={4} maxLength={500} placeholder="Cuéntanos cómo fue tu experiencia con el productor..." value={comentarioCalificacion} onChange={(e) => setComentarioCalificacion(e.target.value)}></textarea>
-          </div>
+         <div className="campo-grupo">
+  <label id="label-calificacion">Calificación</label>
+
+  <div
+    className="estrellas-calificacion"
+    role="group"
+    aria-labelledby="label-calificacion"
+    style={{ display: "flex", gap: "10px", fontSize: "1.5rem", cursor: "pointer" }}
+  >
+    {[1, 2, 3, 4, 5].map((star) => (
+      <span
+        key={star}
+        role="button"
+        tabIndex={0}
+        aria-label={`${star} estrellas`}
+        aria-pressed={estrellas === star}
+        onClick={() => setEstrellas(star)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setEstrellas(star);
+          }
+        }}
+        style={{ color: estrellas >= star ? "#ffc107" : "#ccc" }}
+      >
+        ★
+      </span>
+    ))}
+  </div>
+
+  <div className="texto-estrellas" style={{ marginTop: "5px" }}>
+    {estrellas === 1 && "⭐ Muy mala"}
+    {estrellas === 2 && "⭐⭐ Mala"}
+    {estrellas === 3 && "⭐⭐⭐ Regular"}
+    {estrellas === 4 && "⭐⭐⭐⭐ Buena"}
+    {estrellas === 5 && "⭐⭐⭐⭐⭐ Excelente"}
+    {!estrellas && "Seleccione una calificación"}
+  </div>
+</div>
+
+<div className="campo-grupo">
+  <label htmlFor="comentario-calificacion">Comentario (opcional)</label>
+  <textarea
+    id="comentario-calificacion"
+    className="campo-input"
+    rows={4}
+    maxLength={500}
+    placeholder="Cuéntanos cómo fue tu experiencia con el productor..."
+    value={comentarioCalificacion}
+    onChange={(e) => setComentarioCalificacion(e.target.value)}
+  />
+</div>
           <div className="fila-botones" style={{ marginTop: "15px", display: "flex", gap: "10px" }}>
             <button type="submit" className="btn-verde" disabled={actionLoading}>⭐ Guardar calificación</button>
             <button type="button" className="btn-verde btn-borde" onClick={() => setModalCalificacion(null)}>Cancelar</button>
