@@ -1,10 +1,13 @@
-from datetime import date
-from typing import Optional
-from pydantic import BaseModel, field_validator, model_validator
 
-# Orden fijo del ciclo de vida del cultivo (RF-13). Se usa tanto para validar
-# el valor como para verificar que solo se avance hacia adelante.
+from datetime import date
+from typing import Annotated, Optional
+from pydantic import BaseModel, AfterValidator, field_validator, model_validator
+
+# Orden fijo del ciclo de vida del cultivo (RF-13).
 ESTADOS_CULTIVO_VALIDOS = ["Siembra", "Crecimiento", "Listo", "Cosechado"]
+
+
+# ================= VALIDACIONES REUTILIZABLES =================
 
 def validar_cantidad(v: Optional[int]) -> Optional[int]:
     if v is not None and v <= 0:
@@ -36,20 +39,32 @@ def validar_horas(v: Optional[int]) -> Optional[int]:
     return v
 
 
+# Tipos reutilizables para evitar validadores duplicados.
+CantidadLote = Annotated[int, AfterValidator(validar_cantidad)]
+CantidadLoteOpcional = Annotated[Optional[int], AfterValidator(validar_cantidad)]
+
+EstadoLote = Annotated[str, AfterValidator(validar_estado)]
+EstadoLoteOpcional = Annotated[Optional[str], AfterValidator(validar_estado)]
+
+PrecioKg = Annotated[Optional[float], AfterValidator(validar_precio)]
+AnticipoPct = Annotated[Optional[int], AfterValidator(validar_anticipo)]
+HorasLimitePago = Annotated[Optional[int], AfterValidator(validar_horas)]
+
+
 # ================= LOTES =================
 
 class LoteCrear(BaseModel):
     producto: str
-    cantidad: int
+    cantidad: CantidadLote
     categoria: str
     productor_id: int
-    estado: str = "Activo"
+    estado: EstadoLote = "Activo"
     fecha_siembra: Optional[date] = None
     fecha_cosecha: Optional[date] = None
-    precio_kg: Optional[float] = None
+    precio_kg: PrecioKg = None
     imagen_url: Optional[str] = None  # RF-07
-    anticipo_pct: Optional[int] = None  # RF-27: % de anticipo, NULL = pago completo
-    horas_limite_pago: Optional[int] = None  # plazo para pagar el anticipo, requiere anticipo_pct
+    anticipo_pct: AnticipoPct = None  # RF-27
+    horas_limite_pago: HorasLimitePago = None
 
     @field_validator("productor_id")
     @classmethod
@@ -57,32 +72,6 @@ class LoteCrear(BaseModel):
         if v <= 0:
             raise ValueError("Los ids deben ser números positivos")
         return v
-
-    @field_validator("cantidad")
-    @classmethod
-    def cantidad_positiva(cls, v: Optional[int]) -> Optional[int]:
-        return validar_cantidad(v)
-
-    @field_validator("estado")
-    @classmethod
-    def estado_valido(cls, v: Optional[str]) -> Optional[str]:
-        return validar_estado(v)
-
-    @field_validator("precio_kg")
-    @classmethod
-    def precio_positivo(cls, v: Optional[float]) -> Optional[float]:
-        return validar_precio(v)
-
-    @field_validator("anticipo_pct")
-    @classmethod
-    def anticipo_valido(cls, v: Optional[int]) -> Optional[int]:
-        return validar_anticipo(v)
-
-    @field_validator("horas_limite_pago")
-    @classmethod
-    def horas_limite_valida(cls, v: Optional[int]) -> Optional[int]:
-        return validar_horas(v)
-   
 
     @model_validator(mode="after")
     def horas_limite_requiere_anticipo(self):
@@ -94,44 +83,19 @@ class LoteCrear(BaseModel):
 
 
 class LoteEditar(BaseModel):
-    producto:      Optional[str]   = None
-    cantidad:      Optional[int]   = None
-    categoria:     Optional[str]   = None
-    estado:        Optional[str]   = None
-    precio_kg:     Optional[float] = None
-    imagen_url:    Optional[str]   = None  # RF-07
-    fecha_siembra: Optional[date]  = None
-    fecha_cosecha: Optional[date]  = None
-    anticipo_pct:  Optional[int]   = None
-    horas_limite_pago: Optional[int] = None
-
-    @field_validator("cantidad")
-    @classmethod
-    def cantidad_positiva(cls, v: Optional[int]) -> Optional[int]:
-        return validar_cantidad(v)
-
-    @field_validator("estado")
-    @classmethod
-    def estado_valido(cls, v: Optional[str]) -> Optional[str]:
-        return validar_estado(v)
-
-    @field_validator("precio_kg")
-    @classmethod
-    def precio_positivo(cls, v: Optional[float]) -> Optional[float]:
-        return validar_precio(v)
-
-    @field_validator("anticipo_pct")
-    @classmethod
-    def anticipo_valido(cls, v: Optional[int]) -> Optional[int]:
-        return validar_anticipo(v)
-
-    @field_validator("horas_limite_pago")
-    @classmethod
-    def horas_limite_valida(cls, v: Optional[int]) -> Optional[int]:
-        return validar_horas(v)
+    producto: Optional[str] = None
+    cantidad: CantidadLoteOpcional = None
+    categoria: Optional[str] = None
+    estado: EstadoLoteOpcional = None
+    precio_kg: PrecioKg = None
+    imagen_url: Optional[str] = None  # RF-07
+    fecha_siembra: Optional[date] = None
+    fecha_cosecha: Optional[date] = None
+    anticipo_pct: AnticipoPct = None
+    horas_limite_pago: HorasLimitePago = None
 
 
-# ── RF-13: avanzar el estado del cultivo (Siembra → Crecimiento → Listo → Cosechado) ──
+# ================= RF-13: ESTADO DEL CULTIVO =================
 
 class EstadoCultivoActualizar(BaseModel):
     estado_cultivo: str
