@@ -284,97 +284,118 @@ export default function ProvidersPage() {
       </div>
 
       {/* Modal Proveedor */}
-      <Modal
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title={provEditando ? `Editar Proveedor #${provEditando.id}` : "Nuevo Proveedor"}
+<Modal
+  isOpen={modalOpen}
+  onClose={() => setModalOpen(false)}
+  title={provEditando ? `Editar Proveedor #${provEditando.id}` : "Nuevo Proveedor"}
+>
+  <form onSubmit={handleGuardar}>
+    <Alert
+      type={modalAlert?.type}
+      message={modalAlert?.message}
+      onClose={() => setModalAlert(null)}
+    />
+
+    <div className="fila-campos">
+      <div className="campo-grupo">
+        <label htmlFor="proveedor-nombre">Nombre / Razón Social *</label>
+        <input
+          id="proveedor-nombre"
+          type="text"
+          className="campo-input"
+          placeholder="Ej: TransCarga SAS"
+          value={formData.nombre}
+          onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
+          required
+        />
+      </div>
+
+      <div className="campo-grupo">
+        <label htmlFor="proveedor-tipo">Tipo de Servicio</label>
+        <select
+          id="proveedor-tipo"
+          className="campo-input"
+          value={formData.tipo}
+          onChange={(e) => setFormData({ ...formData, tipo: e.target.value })}
+        >
+          <option value="Logistica">Logística</option>
+          <option value="Insumos">Insumos</option>
+          <option value="Empaque">Empaque</option>
+          <option value="Refrigeracion">Refrigeración</option>
+        </select>
+      </div>
+    </div>
+
+    <div className="fila-campos">
+      <div className="campo-grupo">
+        <label htmlFor="proveedor-ciudad">Ciudad</label>
+        <input
+          id="proveedor-ciudad"
+          type="text"
+          className="campo-input"
+          placeholder="Medellín"
+          value={formData.ciudad}
+          onChange={(e) => setFormData({ ...formData, ciudad: e.target.value })}
+        />
+      </div>
+
+      <div className="campo-grupo">
+        <label htmlFor="proveedor-telefono">Teléfono de Contacto</label>
+        <input
+          id="proveedor-telefono"
+          type="tel"
+          className="campo-input"
+          placeholder="+57 300 000 0000"
+          value={formData.telefono}
+          onChange={(e) => setFormData({ ...formData, telefono: e.target.value })}
+        />
+      </div>
+    </div>
+
+    <div className="campo-grupo">
+      <label htmlFor="proveedor-correo">Correo de Contacto</label>
+      <input
+        id="proveedor-correo"
+        type="email"
+        className="campo-input"
+        placeholder="contacto@empresa.com"
+        value={formData.correo}
+        onChange={(e) => setFormData({ ...formData, correo: e.target.value })}
+      />
+    </div>
+
+    <div className="campo-grupo">
+      <label htmlFor="proveedor-estado">Estado</label>
+      <select
+        id="proveedor-estado"
+        className="campo-input"
+        value={formData.estado}
+        onChange={(e) => setFormData({ ...formData, estado: e.target.value as EstadoUsuario })}
       >
-        <form onSubmit={handleGuardar}>
-          <Alert type={modalAlert?.type} message={modalAlert?.message} onClose={() => setModalAlert(null)} />
+        <option value="Activo">Activo</option>
+        <option value="Inactivo">Inactivo</option>
+      </select>
+    </div>
 
-          <div className="fila-campos">
-            <div className="campo-grupo">
-              <label>Nombre / Razón Social *</label>
-              <input
-                type="text"
-                className="campo-input"
-                placeholder="Ej: TransCarga SAS"
-                value={formData.nombre}
-                onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
-                required
-              />
-            </div>
-            <div className="campo-grupo">
-              <label>Tipo de Servicio</label>
-              <select
-                className="campo-input"
-                value={formData.tipo}
-                onChange={(e) => setFormData({ ...formData, tipo: e.target.value })}
-              >
-                <option value="Logistica">Logística</option>
-                <option value="Insumos">Insumos</option>
-                <option value="Empaque">Empaque</option>
-                <option value="Refrigeracion">Refrigeración</option>
-              </select>
-            </div>
-          </div>
+    <div className="fila-botones">
+      <button
+        type="submit"
+        className="btn-verde"
+        disabled={saving}
+      >
+        {saving ? "Guardando..." : "Guardar"}
+      </button>
 
-          <div className="fila-campos">
-            <div className="campo-grupo">
-              <label>Ciudad</label>
-              <input
-                type="text"
-                className="campo-input"
-                placeholder="Medellín"
-                value={formData.ciudad}
-                onChange={(e) => setFormData({ ...formData, ciudad: e.target.value })}
-              />
-            </div>
-            <div className="campo-grupo">
-              <label>Teléfono de Contacto</label>
-              <input
-                type="tel"
-                className="campo-input"
-                placeholder="+57 300 000 0000"
-                value={formData.telefono}
-                onChange={(e) => setFormData({ ...formData, telefono: e.target.value })}
-              />
-            </div>
-          </div>
-
-          <div className="campo-grupo">
-            <label>Correo de Contacto</label>
-            <input
-              type="email"
-              className="campo-input"
-              placeholder="contacto@empresa.com"
-              value={formData.correo}
-              onChange={(e) => setFormData({ ...formData, correo: e.target.value })}
-            />
-          </div>
-
-          <div className="campo-grupo">
-            <label>Estado</label>
-            <select
-              className="campo-input"
-              value={formData.estado}
-              onChange={(e) => setFormData({ ...formData, estado: e.target.value as EstadoUsuario })}
-            >
-              <option value="Activo">Activo</option>
-              <option value="Inactivo">Inactivo</option>
-            </select>
-          </div>
-
-          <div className="fila-botones">
-            <button type="submit" className="btn-verde" disabled={saving}>
-              {saving ? "Guardando..." : "Guardar"}
-            </button>
-            <button type="button" className="btn-verde btn-borde" onClick={() => setModalOpen(false)}>
-              Cancelar
-            </button>
-          </div>
-        </form>
-      </Modal>
+      <button
+        type="button"
+        className="btn-verde btn-borde"
+        onClick={() => setModalOpen(false)}
+      >
+        Cancelar
+      </button>
+    </div>
+  </form>
+</Modal>
     </>
   );
 }
