@@ -35,7 +35,7 @@ const mocks = vi.hoisted(() => ({
   obtenerPagos: vi.fn(),
   crearPago: vi.fn(),
   mensajeError: vi.fn(),
-  user: { id: 1 },
+  user: { id: 1 } as { id: number } | null,
 }));
 
 vi.mock("../src/context/authContexto", () => ({
@@ -179,14 +179,12 @@ async function cargarPagina(
     </MemoryRouter>,
   );
 
-  // Primero comprobamos que el componente consulte la API.
   await waitFor(() => {
     expect(mocks.obtenerReservas).toHaveBeenCalledWith({
       comprador_id: 1,
     });
   });
 
-  // Después esperamos a que termine la carga de la interfaz.
   if (reservas.length > 0) {
     await screen.findByText(reservas[0].producto ?? "");
   } else {
@@ -282,7 +280,7 @@ describe("MyReservationsPage - Carga de reservas", () => {
   });
 
   it("no consulta reservas cuando no existe un usuario autenticado", async () => {
-    mocks.user = { id: 0 };
+    mocks.user = null;
 
     render(
       <MemoryRouter>
@@ -290,13 +288,15 @@ describe("MyReservationsPage - Carga de reservas", () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
-      expect(mocks.obtenerReservas).not.toHaveBeenCalled();
-    });
+    expect(mocks.obtenerReservas).not.toHaveBeenCalled();
 
     expect(
-      screen.getByText("Cargando..."),
+      await screen.findByText("Sin reservas activas"),
     ).toBeInTheDocument();
+
+    expect(
+      screen.queryByText("Cargando..."),
+    ).not.toBeInTheDocument();
   });
 });
 
