@@ -20,22 +20,31 @@ export default function DashboardLayout() {
   const [supportLoading, setSupportLoading] = useState(false);
 
   useEffect(() => {
-    let mounted = true;
-    const fetchNotifs = async () => {
-      try {
-        const res = await obtenerNotificaciones();
-        if (mounted) setUnreadCount(res.no_leidas ?? 0);
-      } catch {
-        // silencioso
+  let mounted = true;
+
+  const fetchNotifications = async () => {
+    try {
+      const res = await obtenerNotificaciones();
+
+      if (mounted) {
+        setUnreadCount(res.no_leidas ?? 0);
       }
-    };
-    fetchNotifs();
-    const timer = setInterval(fetchNotifs, 15000);
-    return () => {
-      mounted = false;
-      clearInterval(timer);
-    };
-  }, []);
+    } catch {
+      // silencioso
+    }
+  };
+
+  void fetchNotifications();
+
+  const timer = setInterval(() => {
+    void fetchNotifications();
+  }, 15000);
+
+  return () => {
+    mounted = false;
+    clearInterval(timer);
+  };
+}, []);
 
   const getPageClass = () => {
     if (user?.rol === "Administrador") return "pagina-admin";
@@ -46,7 +55,7 @@ export default function DashboardLayout() {
 
   const handleLogout = async () => {
     await logout();
-    navigate("/login", { replace: true });
+    await navigate("/login", { replace: true });
   };
 
   const handleSendSupport = async (e: FormEvent<HTMLFormElement>) => {
